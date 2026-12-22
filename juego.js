@@ -4,6 +4,8 @@ const quieto = matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 let estado = { jugadores: [], turno: 0, modo: "completo", meta: 10, mesa: [], vistas: { si: [], no: [] }, historial: [], sonido: true, jugando: false };
 try { estado = { ...estado, ...JSON.parse(localStorage.getItem(CLAVE)) }; } catch {}
+// Partidas guardadas con la versión anterior, cuando las cartas eran imágenes
+estado.mesa.forEach((c) => { c.mazo ||= c.src.startsWith("No") ? "no" : "si"; });
 const guardar = () => { try { localStorage.setItem(CLAVE, JSON.stringify(estado)); } catch {} };
 
 let actual = null;        // { letra, categoria, tiempo }
@@ -84,7 +86,7 @@ function dibujarRuedas() {
     rueda.giro = 0;
     $("ruedas").append(rueda.el);
   }
-  $("florFondo").innerHTML = Array.from({ length: 10 }, (_, i) => `<path d="${petalo(i * 36, 14, 99, 16)}"/>`).join("");
+  $("florFondo").innerHTML = SOL;
 }
 
 const indiceDe = (nombre, t) =>
@@ -118,7 +120,7 @@ function pintarCasilla(nombre) {
   document.querySelector(`[data-rueda="${nombre}"] span`).textContent = valor;
 }
 
-const plural = (n) => `${n} ${n === 1 ? "punto" : "puntos"}`;
+const plural = (n, que = "punto") => `${n} ${que}${n === 1 ? "" : "s"}`;
 const enGrupo = () => estado.jugadores.length > 1;
 const valor = () => actual.categoria.nivel * (evento === "doble" ? 2 : 1);
 
@@ -320,7 +322,6 @@ function irACarta(quien, buena) {
   clearInterval(reloj);
   castigado = quien;
   if (buena) { melodia([523, 659, 784]); petalos(); } else melodia([262, 220]);
-  $("btnOtra").disabled = false;
   $("carta").dataset.mazo = buena ? "si" : "no";
   $("cartaQuien").textContent = quien === TODOS() ? "Saquen carta" : `Carta para ${quien.nombre}`;
   const sigue = estado.jugadores[(estado.turno + 1) % estado.jugadores.length];
@@ -361,22 +362,89 @@ function volverAlInicio() {
   ver("inicio", "mesa");
 }
 
-const NOMBRE_TIPO = { jueguito: "Jueguito", suerte: "Suerte tan HP", regla: "Regla", cagaste: "Cagaste", siosi: "Sí o sí", besitos: "Besitos o más", buencamino: "Vas por buen camino", publicidad: "Espacio publicitario", reto: "Reto", mala: "Mala suerte" };
+// Lo que cuesta la carta: vasitos, dado o una frase
+function pintarPena([texto, cuanto]) {
+  const p = crear("p", null, "pena");
+  p.append(crear("span", texto));
+  const total = crear("b");
+  if (typeof cuanto === "number") {
+    total.append(plural(cuanto, "trago"));
+    p.append(total);
+    const vasos = crear("i", null, "vasitos");
+    vasos.innerHTML = '<svg viewBox="-3 -3 50 68" aria-hidden="true"><path d="M0 0h44l-7 62H7z"/><path class="a" d="M3 20h38l-4.700 42H7.700z"/></svg>'.repeat(cuanto);
+    vasos.querySelectorAll("svg").forEach((v) => entintar(v, 5));
+    p.append(vasos);
+  } else {
+    total.textContent = { dado: "Lo que diga el dado", "dado x2": "El doble del dado" }[cuanto] || cuanto;
+    p.append(total);
+    if (/dado/.test(cuanto)) {
+      const dado = crear("i", null, "vasitos");
+      dado.innerHTML = `<svg class="dadito" viewBox="24 14 72 72" aria-hidden="true">${DIBUJOS.dado}</svg>`;
+      entintar(dado.firstElementChild, 5);
+      p.append(dado);
+    }
+  }
+  return p;
+}
+
+// Título rotulado: cada letra se mueve un poco, como escrita a mano
+function tituloAMano(texto) {
+  const h = crear("h2");
+  h.setAttribute("aria-label", texto);
+  let n = texto.length;
+  texto.split(" ").forEach((palabra, i) => {
+    if (i) h.append(" ");
+    const p = crear("span");
+    p.setAttribute("aria-hidden", "true");
+    for (const letra of palabra) {
+      const l = crear("i", letra);
+      n = (n * 7 + 5) % 31;
+      l.style.transform = `translateY(${(n % 5 - 2) * 0.018}em) rotate(${(n % 7 - 3) * 0.7}deg)`;
+      p.append(l);
+    }
+    h.append(p);
+  });
+  return h;
+}
+
+function crearCarta({ mazo, tipo, n }) {
+  const c = CARTAS[mazo + n], t = TIPOS[tipo];
+  const el = crear("article", null, "lamina");
+  t.colores.split(" ").forEach((color, i) => el.style.setProperty(`--c${i + 1}`, color));
+  const cuadro = crear("div", null, "cuadro");
+  cuadro.innerHTML = `<svg class="fondo" viewBox="0 0 240 160" preserveAspectRatio="xMidYMax slice" aria-hidden="true">${FONDOS[tipo]}</svg>` +
+    `<svg class="dibujo" viewBox="0 -8 240 168" preserveAspectRatio="xMidYMax meet" aria-hidden="true">${ESCENAS[c.escena]()}</svg>`;
+  entintar(cuadro.lastElementChild);
+  const cuerpo = crear("div", null, "cuerpo");
+  const pasos = crear(c.pasos.length > 1 ? "ol" : "div", null, "pasos");
+  pasos.append(...c.pasos.map((p) => crear(c.pasos.length > 1 ? "li" : "p", p)));
+  cuerpo.append(tituloAMano(c.titulo), pasos);
+  const datos = [...(c.marcas || "").split(" ").filter(Boolean).map((m) => MARCAS[m]), c.dura && `Dura ${c.dura}`].filter(Boolean);
+  if (datos.length) cuerpo.append(crear("p", datos.join(" · "), "marcas"));
+  el.append(crear("p", t.nombre, "tipo"), cuadro, cuerpo);
+  // Las de besos y prendas sin castigo escrito también se pueden rechazar
+  const pena = c.pena || (["siosi", "besitos"].includes(tipo) && ["Si alguien no quiere", "Cambien la carta"]);
+  if (pena) el.append(pintarPena(pena));
+  return el;
+}
+const SOL = Array.from({ length: 10 }, (_, i) => `<path d="${petalo(i * 36, 14, 99, 16)}"/>`).join("");
 
 function mostrarCarta() {
   const mazo = $("carta").dataset.mazo;
   cartaActual = sacarCarta(mazo, estado.modo === "suave", estado.vistas[mazo]);
   guardar();
-  const img = $("cartaImg"), naipe = $("naipe");
-  naipe.classList.remove("entra");
-  img.style.visibility = "hidden";
-  img.onload = () => { img.style.visibility = ""; void naipe.offsetWidth; naipe.classList.add("entra"); };
-  img.onerror = () => { img.style.visibility = ""; avisar("No se pudo cargar la carta. Toca «Cambiar carta»."); $("btnOtra").disabled = false; };
-  img.alt = `Carta: ${NOMBRE_TIPO[cartaActual.tipo]}`;
-  img.src = cartaActual.src;
+  const c = CARTAS[mazo + cartaActual.n], naipe = $("naipe");
+  $("cartaVista").replaceChildren(crearCarta(cartaActual));
   $("dado").toggleAttribute("hidden", true);
+  // Se resalta el dado si la carta lo pide; la mesa solo aparece si la carta sigue activa
+  $("btnDado").classList.toggle("pide", !!c.dado || /dado/.test(c.pena?.[1]));
+  $("btnMesa").hidden = !(c.mesa ?? (cartaActual.tipo === "regla" || c.dura || c.marcas?.includes("guarda")));
   $("btnMesa").textContent = "Dejar en la mesa";
   $("btnMesa").disabled = false;
+  // Si no cabe en la pantalla, el dibujo se achica y pasa al lado del título
+  naipe.classList.remove("compacta");
+  naipe.classList.toggle("compacta", document.documentElement.scrollHeight > innerHeight);
+  naipe.classList.remove("entra"); void naipe.offsetWidth; naipe.classList.add("entra");
 }
 
 function siguienteTurno() {
@@ -421,16 +489,19 @@ function avisar(texto) {
 
 function petalos() {
   if (quieto || !document.body.animate) return;
+  const caja = crear("div", null, "confeti");
+  document.body.append(caja);
+  setTimeout(() => caja.remove(), 2200);
   for (let i = 0; i < 30; i++) {
     const p = crear("i", null, "petalo");
     p.style.background = FAMILIAS[i % FAMILIAS.length].color;
-    document.body.append(p);
+    caja.append(p);
     const x = (Math.random() - 0.5) * Math.min(innerWidth, 520), sube = -80 - Math.random() * 180;
     p.animate([
       { transform: "translate(0,0)" },
       { transform: `translate(${x * 0.7}px,${sube}px) rotate(200deg)`, offset: 0.35, easing: "ease-in" },
       { transform: `translate(${x}px,${innerHeight * 0.65}px) rotate(700deg)`, opacity: 0 },
-    ], { duration: 1200 + Math.random() * 700, easing: "ease-out" }).onfinish = () => p.remove();
+    ], { duration: 1200 + Math.random() * 700, easing: "ease-out", fill: "forwards" });
   }
 }
 
@@ -440,12 +511,11 @@ function pintarMesa() {
   $("mesaVacia").hidden = estado.mesa.length > 0;
   $("btnVaciar").hidden = !estado.mesa.length;
   $("listaMesa").replaceChildren(...estado.mesa.map((c, i) => {
-    const li = crear("li"), img = crear("img"), quitar = crear("button", "Quitar");
-    img.src = c.src; img.alt = `Carta: ${NOMBRE_TIPO[c.tipo]}`; img.loading = "lazy";
+    const li = crear("li"), quitar = crear("button", "Quitar");
     quitar.type = "button";
     quitar.setAttribute("aria-label", `Quitar la carta de ${c.de}`);
     quitar.onclick = () => { estado.mesa.splice(i, 1); guardar(); pintarMesa(); };
-    li.append(crear("p", c.de), img, quitar);
+    li.append(crear("p", c.de, "de"), crearCarta(c), quitar);
     return li;
   }));
 }
@@ -519,7 +589,7 @@ window.addEventListener("pointercancel", () => { toque = null; });
 document.querySelectorAll('[name="modo"]').forEach((r) => { r.onchange = pintarModo; });
 $("btnRevancha").onclick = () => { reiniciar(); estado.jugando = true; guardar(); nuevoTurno(); };
 $("btnCambiar").onclick = volverAlInicio;
-$("btnOtra").onclick = () => { $("btnOtra").disabled = true; mostrarCarta(); };
+$("btnOtra").onclick = mostrarCarta;
 $("btnDado").onclick = tirarDado;
 $("btnMesa").onclick = () => {
   estado.mesa.push({ ...cartaActual, de: castigado.nombre });

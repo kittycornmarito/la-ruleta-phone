@@ -8,7 +8,7 @@
   <title>La Ruleta</title>
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='-16 -16 32 32'><rect x='-16' y='-16' width='32' height='32' rx='7' fill='%23a51d2d'/><g fill='%23ffd23f'><circle cy='-7.5' r='5.5'/><circle cx='7.1' cy='-2.3' r='5.5'/><circle cx='4.4' cy='6.1' r='5.5'/><circle cx='-4.4' cy='6.1' r='5.5'/><circle cx='-7.1' cy='-2.3' r='5.5'/></g><circle r='4.5' fill='%232a0d12'/></svg>">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cabin:wght@500;700&family=Ranchers&display=swap">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cabin:wght@500;700&family=Londrina+Solid:wght@900&display=swap">
   <link rel="stylesheet" href="estilo.css">
 </head>
 <body data-fase="mesa">
@@ -82,7 +82,7 @@
     <main id="carta" class="vista" hidden>
       <h1 class="carta-quien" id="cartaQuien"></h1>
       <div class="naipe" id="naipe">
-        <img id="cartaImg" alt="" width="500" height="500">
+        <div id="cartaVista"></div>
         <svg id="dado" viewBox="0 0 60 60" role="img" hidden></svg>
       </div>
       <div class="acciones">
@@ -110,7 +110,7 @@
 
   <dialog id="hojaMesa" aria-labelledby="t1">
     <div class="hoja-cab"><h2 id="t1">Cartas en la mesa</h2><button type="button" class="cerrar">Cerrar</button></div>
-    <p id="mesaVacia">Todavía no hay ninguna. Cuando salga una regla o una carta con casa, toca «Dejar en la mesa» y quedará aquí a la vista de todos.</p>
+    <p id="mesaVacia">Todavía no hay ninguna. Cuando salga una regla o una carta que dure varios turnos, toca «Dejar en la mesa» y quedará aquí a la vista de todos.</p>
     <ul id="listaMesa" class="mesa"></ul>
     <button type="button" class="plano" id="btnVaciar">Quitar todas</button>
   </dialog>
@@ -136,12 +136,14 @@
       <dt>Papa caliente</dt><dd>Digan palabras de la categoría y pasen el celular sin repetir. Nadie sabe cuándo explota. Quien lo tenga saca la carta y los demás ganan 1 punto.</dd>
     </dl>
     <h3>Las cartas</h3>
-    <dl class="simbolos">
-      <dt><i style="--x:-53px;--y:-125px"></i>Espadas</dt><dd>Se usa en contra de otros jugadores.</dd>
-      <dt><i style="--x:-53px;--y:-176px"></i>Casa</dt><dd>Te la quedas el tiempo que diga, hasta usarla o hasta que la eliminen.</dd>
-      <dt><i style="--x:-59px;--y:-239px"></i>Reloj</dt><dd>Se puede usar en cualquier momento.</dd>
-      <dt>Puntos blancos</dt><dd>Cuántos tragos tomas.</dd>
-      <dt>Fondo</dt><dd>Te tomas el vaso del centro. En cada ronda se le añade lo que diga el dado.</dd>
+    <p>Haz los pasos en orden. Abajo dice cuánto se toma y quién. Cada vasito es un trago; si hay un dado, tíralo y toma lo que salga.</p>
+    <dl>
+      <dt>Contra otro</dt><dd>Eliges a quién le toca.</dd>
+      <dt>Te la quedas</dt><dd>La carta es tuya hasta que la uses o se acabe el tiempo que dice.</dd>
+      <dt>Úsala cuando quieras</dt><dd>No hace falta esperar tu turno.</dd>
+      <dt>Dura…</dt><dd>Sigue activa ese tiempo. Déjala en la mesa para que todos la vean.</dd>
+      <dt>Una ronda</dt><dd>Termina cuando a todos les ha tocado una vez.</dd>
+      <dt>El vaso del centro</dt><dd>En cada ronda se le añade lo que diga el dado. Si te sale «¡Fondo!», te lo tomas.</dd>
       <dt>Prendas</dt><dd>Los zapatos cuentan como un par, y las medias también.</dd>
     </dl>
     <h3>Si quieren cambiarlo</h3>
@@ -153,6 +155,9 @@
   <div class="aviso" id="aviso" role="status"></div>
 
   <script src="datos.js"></script>
+  <script src="cartas.js"></script>
+  <script src="dibujos.js"></script>
+  <script src="escenas.js"></script>
   <script src="logica.js"></script>
   <script src="juego.js"></script>
 </body>

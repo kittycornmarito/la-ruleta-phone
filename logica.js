@@ -55,5 +55,5 @@ function sacarCarta(mazo, suave, vistas) {
   const tipo = tipos.find((t) => (r -= m.pesos[t]) < 0) || tipos[0];
   const carta = azar(libres.filter((c) => c.tipo === tipo));
   vistas.push(carta.n);
-  return { ...carta, src: encodeURI(`${m.carpeta}/${carta.n}.png`) };
+  return { ...carta, mazo };
 }

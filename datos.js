@@ -66,11 +66,10 @@ const FAMILIAS = [
 const TIEMPOS = [10, 20, 30, 45, 60];
 const TIEMPO_MINIMO = { 1: 10, 2: 20, 3: 30 };
 
-// Cartas: [tipo, primera, última] según el número de archivo de cada carpeta.
+// Cartas: [tipo, primera, última] según su número en cartas.js.
 // "pesos" = probabilidad de cada tipo. "suaves" = cartas sin besos, prendas ni tragos fuertes.
 const MAZOS = {
   si: {
-    carpeta: "Completado",
     tipos: [["jueguito",1,16],["suerte",17,19],["regla",20,32],["suerte",33,39],["regla",40,40],
       ["suerte",41,47],["cagaste",48,56],["siosi",57,61],["besitos",62,69],["buencamino",70,74],
       ["publicidad",75,75],["buencamino",76,81]],
@@ -79,7 +78,6 @@ const MAZOS = {
       42,43,44,45,46,47,48,49,50,53,54,55,56,58,70,72,73,75],
   },
   no: {
-    carpeta: "No Completado",
     tipos: [["jueguito",1,18],["regla",19,19],["reto",20,41],["cagaste",42,53],["siosi",54,66],
       ["besitos",67,77],["mala",78,92]],
     pesos: { reto: 32, jueguito: 24, siosi: 11, besitos: 11, cagaste: 10, mala: 10, regla: 2 },
