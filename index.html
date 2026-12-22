@@ -3,77 +3,102 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#ff7a8f">
+  <meta name="theme-color" content="#a51d2d">
   <meta name="description" content="Juego de ruleta con cartas para jugar en grupo desde el celular. Solo para mayores de 18.">
   <title>La Ruleta</title>
-  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><circle cx='16' cy='16' r='15' fill='%23ff7a8f'/><circle cx='16' cy='16' r='9' fill='%230b0a0c'/><circle cx='16' cy='16' r='4' fill='%23ffe81a'/></svg>">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='-16 -16 32 32'><rect x='-16' y='-16' width='32' height='32' rx='7' fill='%23a51d2d'/><g fill='%23ffd23f'><circle cy='-7.5' r='5.5'/><circle cx='7.1' cy='-2.3' r='5.5'/><circle cx='4.4' cy='6.1' r='5.5'/><circle cx='-4.4' cy='6.1' r='5.5'/><circle cx='-7.1' cy='-2.3' r='5.5'/></g><circle r='4.5' fill='%232a0d12'/></svg>">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bitter:wght@500;800&display=swap">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cabin:wght@500;700&family=Ranchers&display=swap">
   <link rel="stylesheet" href="estilo.css">
 </head>
-<body>
-  <div class="app" id="app">
-    <header class="banda">
-      <h1 id="titulo">La Ruleta</h1>
-      <button class="icono" id="btnSonido" type="button" aria-pressed="true">Sonido</button>
-    </header>
+<body data-fase="mesa">
+  <svg class="flor" viewBox="-100 -100 200 200" aria-hidden="true" id="florFondo"></svg>
 
+  <button class="sonido" id="btnSonido" type="button" aria-label="Sonido">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9v6h4l6 5V4L7 9z"/><path class="ondas" d="M16 8.5a5 5 0 0 1 0 7M18.6 5.6a9 9 0 0 1 0 12.8"/><path class="tacha" d="M16.5 9l5 6M21.5 9l-5 6"/></svg>
+  </button>
+
+  <div class="app">
     <main id="inicio" class="vista">
+      <h1 class="letrero">La Ruleta</h1>
       <form id="formInicio">
-        <p class="entrada">Gira, di una palabra antes de que acabe el tiempo y saca una carta.</p>
         <fieldset>
-          <legend>¿Quién juega?</legend>
-          <ul id="jugadores" class="jugadores"></ul>
+          <legend>¿Quiénes juegan?</legend>
           <div class="fila">
-            <input id="nombre" type="text" maxlength="14" autocomplete="off" enterkeyhint="done" placeholder="Nombre" aria-label="Nombre del jugador">
-            <button id="btnAgregar" type="button" class="secundario">Agregar</button>
+            <input id="nombre" type="text" maxlength="12" autocomplete="off" enterkeyhint="done" placeholder="Escribe un nombre" aria-label="Nombre del jugador">
+            <button id="btnAgregar" type="button">Agregar</button>
+          </div>
+          <ul id="jugadores" class="jugadores"></ul>
+        </fieldset>
+        <fieldset>
+          <legend>¿Qué cartas?</legend>
+          <div class="elegir">
+            <label><input type="radio" name="modo" value="suave"><span>Suave</span></label>
+            <label><input type="radio" name="modo" value="completo"><span>Completo</span></label>
+          </div>
+          <p class="nota" id="notaModo"></p>
+        </fieldset>
+        <fieldset>
+          <legend>¿Hasta cuántos puntos?</legend>
+          <div class="elegir">
+            <label><input type="radio" name="meta" value="10"><span>10</span></label>
+            <label><input type="radio" name="meta" value="20"><span>20</span></label>
+            <label><input type="radio" name="meta" value="0"><span>Sin límite</span></label>
           </div>
         </fieldset>
-        <fieldset>
-          <legend>Cartas</legend>
-          <label class="opcion"><input type="radio" name="modo" value="suave"><span><b>Suave</b> Sin besos ni prendas. Dado de 1 a 3.</span></label>
-          <label class="opcion"><input type="radio" name="modo" value="completo" checked><span><b>Completo</b> Todas las cartas. Dado de 1 a 6.</span></label>
-        </fieldset>
-        <label class="opcion mayor"><input type="checkbox" id="mayor" required><span>Todos somos mayores de 18. Cualquiera puede decir que no a una carta.</span></label>
-        <button class="principal" type="submit">Jugar</button>
+        <label class="mayor"><input type="checkbox" id="mayor" required><span>Todos somos mayores de 18 y cualquiera puede decir que no a una carta.</span></label>
+        <button class="principal" type="submit"><span>Jugar</span></button>
       </form>
     </main>
 
     <main id="ruleta" class="vista" hidden>
-      <p class="turno" id="turno"></p>
-      <div class="ruedas" id="ruedas" role="img" aria-label="Ruleta de letra, categoría y tiempo">
-        <div class="aguja"></div>
+      <div class="turno">
+        <h1 id="turno"></h1>
+        <p id="marcador"></p>
       </div>
-      <div class="casillas">
-        <button type="button" data-rueda="letra"><small>Letra</small><span>–</span></button>
-        <button type="button" data-rueda="categoria"><small>Categoría</small><span>–</span></button>
-        <button type="button" data-rueda="tiempo"><small>Tiempo</small><span>–</span></button>
+      <p class="evento" id="evento" hidden></p>
+      <div class="ruedas" id="ruedas" role="img" aria-label="Ruleta de letra, categoría y tiempo">
+        <svg class="aguja" viewBox="0 0 40 34" aria-hidden="true"><path d="M20 32 3 8Q2 2 8 2h24q6 0 5 6z"/></svg>
+      </div>
+      <div class="etiqueta">
+        <button type="button" data-rueda="letra"><small>Letra</small><span></span></button>
+        <button type="button" data-rueda="categoria"><small>Categoría</small><span></span></button>
+        <button type="button" data-rueda="tiempo"><small>Tiempo</small><span></span></button>
       </div>
       <p class="ayuda" id="ayuda" aria-live="polite"></p>
-      <button class="principal" id="btnGirar" type="button">Girar</button>
+      <button class="principal" id="btnGirar" type="button"><span>Girar</span></button>
     </main>
 
     <main id="reto" class="vista" hidden>
-      <div class="cuenta">
-        <svg viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="54"/><circle id="arco" cx="60" cy="60" r="54" pathLength="1"/></svg>
-        <strong id="segundos"></strong>
-      </div>
+      <h1 class="reto-quien" id="retoQuien"></h1>
       <p class="reto-categoria" id="retoCategoria"></p>
-      <p class="reto-letra"><span id="retoModo"></span><b id="retoLetra"></b></p>
-      <div class="pareja">
-        <button class="mal" id="btnNo" type="button">No lo logró</button>
-        <button class="bien" id="btnSi" type="button">Lo logró</button>
-      </div>
+      <p class="reto-letra" id="retoLetra"></p>
+      <p class="reto-modo" id="retoModo"></p>
+      <div class="mecha" id="mecha"><i id="barra"></i></div>
+      <strong class="segundos" id="segundos"></strong>
+      <div class="respuestas" id="respuestas"></div>
     </main>
 
     <main id="carta" class="vista" hidden>
-      <div class="naipe" id="naipe"><img id="cartaImg" alt="" width="500" height="500"></div>
-      <div class="acciones">
-        <button class="secundario" id="btnDado" type="button">Tirar dado</button>
-        <button class="secundario" id="btnMesa" type="button">Dejar en mesa</button>
-        <button class="secundario" id="btnOtra" type="button">Otra carta</button>
+      <h1 class="carta-quien" id="cartaQuien"></h1>
+      <div class="naipe" id="naipe">
+        <img id="cartaImg" alt="" width="500" height="500">
+        <svg id="dado" viewBox="0 0 60 60" role="img" hidden></svg>
       </div>
-      <button class="principal" id="btnSiguiente" type="button">Siguiente turno</button>
+      <div class="acciones">
+        <button id="btnDado" type="button">Tirar dado</button>
+        <button id="btnMesa" type="button">Dejar en la mesa</button>
+        <button id="btnOtra" type="button">Cambiar carta</button>
+      </div>
+      <button class="principal" id="btnSiguiente" type="button"><span></span></button>
+    </main>
+
+    <main id="final" class="vista" hidden>
+      <h1 class="letrero" id="ganador"></h1>
+      <p class="premio" id="premio"></p>
+      <ol id="podio" class="puntos"></ol>
+      <button class="principal" id="btnRevancha" type="button"><span>Revancha</span></button>
+      <button class="plano" id="btnCambiar" type="button">Cambiar jugadores</button>
     </main>
 
     <nav class="pie" id="pie" hidden>
@@ -85,45 +110,44 @@
 
   <dialog id="hojaMesa" aria-labelledby="t1">
     <div class="hoja-cab"><h2 id="t1">Cartas en la mesa</h2><button type="button" class="cerrar">Cerrar</button></div>
-    <p id="mesaVacia">Las reglas y las cartas que te guardas aparecen aquí para que todos las vean.</p>
+    <p id="mesaVacia">Todavía no hay ninguna. Cuando salga una regla o una carta con casa, toca «Dejar en la mesa» y quedará aquí a la vista de todos.</p>
     <ul id="listaMesa" class="mesa"></ul>
-    <button type="button" class="secundario" id="btnVaciar">Quitar todas</button>
+    <button type="button" class="plano" id="btnVaciar">Quitar todas</button>
   </dialog>
 
   <dialog id="hojaPuntos" aria-labelledby="t2">
     <div class="hoja-cab"><h2 id="t2">Puntos</h2><button type="button" class="cerrar">Cerrar</button></div>
     <ol id="listaPuntos" class="puntos"></ol>
-    <h3>Últimas rondas</h3>
+    <h3>Lo último que pasó</h3>
     <ul id="listaHistorial" class="historial"></ul>
-    <button type="button" class="secundario" id="btnTerminar">Terminar partida</button>
+    <button type="button" class="plano" id="btnTerminar">Terminar partida</button>
   </dialog>
 
   <dialog id="hojaReglas" aria-labelledby="t3">
     <div class="hoja-cab"><h2 id="t3">Cómo se juega</h2><button type="button" class="cerrar">Cerrar</button></div>
-    <h3>El turno</h3>
-    <ol>
-      <li>Gira la ruleta: salen una letra, una categoría y un tiempo.</li>
-      <li>Si algo no te gusta, tócalo para cambiarlo. Solo un cambio por turno.</li>
-      <li>Empieza el reto y di una palabra antes de que acabe el tiempo.</li>
-      <li>Saca una carta. Si lo lograste, suele ser buena. Si no, prepárate.</li>
-    </ol>
-    <p>Las categorías dan 1, 2 o 3 puntos según lo difíciles que sean. Si fallas dos veces seguidas, tendrás al menos 30 segundos.</p>
-    <h3>Las cartas</h3>
+    <p>Gira la ruleta y di una palabra de esa categoría con esa letra antes de que se acabe el tiempo. Luego saca una carta: si acertaste suele ser buena, si fallaste prepárate.</p>
+    <p>Las categorías dan 1, 2 o 3 puntos según lo difíciles que sean. Puedes cambiar una sola casilla por turno. Si fallas dos veces seguidas, tendrás al menos 30 segundos.</p>
+    <h3>Robo</h3>
+    <p>Si alguien falla, los demás tienen 8 segundos. El primero que diga una respuesta se lleva 1 punto.</p>
+    <h3>Rondas especiales</h3>
     <dl>
+      <dt>Vale doble</dt><dd>El reto da el doble de puntos.</dd>
+      <dt>Duelo</dt><dd>Dos jugadores, la misma letra. Gana el primero que responda y el otro saca la carta.</dd>
+      <dt>Papa caliente</dt><dd>Digan palabras de la categoría y pasen el celular sin repetir. Nadie sabe cuándo explota. Quien lo tenga saca la carta y los demás ganan 1 punto.</dd>
+    </dl>
+    <h3>Las cartas</h3>
+    <dl class="simbolos">
+      <dt><i style="--x:-53px;--y:-125px"></i>Espadas</dt><dd>Se usa en contra de otros jugadores.</dd>
+      <dt><i style="--x:-53px;--y:-176px"></i>Casa</dt><dd>Te la quedas el tiempo que diga, hasta usarla o hasta que la eliminen.</dd>
+      <dt><i style="--x:-59px;--y:-239px"></i>Reloj</dt><dd>Se puede usar en cualquier momento.</dd>
       <dt>Puntos blancos</dt><dd>Cuántos tragos tomas.</dd>
-      <dt>⚔️ Espadas</dt><dd>Se usa en contra de otros jugadores.</dd>
-      <dt>🏠 Casa</dt><dd>Te la quedas el tiempo que diga, hasta usarla o hasta que la eliminen.</dd>
-      <dt>⏳ Reloj</dt><dd>Se puede usar en cualquier momento.</dd>
       <dt>Fondo</dt><dd>Te tomas el vaso del centro. En cada ronda se le añade lo que diga el dado.</dd>
       <dt>Prendas</dt><dd>Los zapatos cuentan como un par, y las medias también.</dd>
     </dl>
-    <h3>Opcionales</h3>
-    <ul>
-      <li>Zapatos y medias no cuentan como prenda para quitar, pero sí para tomar.</li>
-      <li>Si no se cumple el reto de una carta, vuelve al mazo.</li>
-    </ul>
+    <h3>Si quieren cambiarlo</h3>
+    <p>Zapatos y medias pueden no contar como prenda para quitar, pero sí para tomar. Las cartas que no se cumplen pueden volver al mazo.</p>
     <h3>Para que salga bien</h3>
-    <p>Nadie está obligado a nada: usa «Otra carta» o pasa al siguiente turno. Se puede jugar igual con bebidas sin alcohol. Si tomas, no manejes.</p>
+    <p>Nadie está obligado a nada: cambia la carta o pasa al siguiente turno. Se juega igual con bebidas sin alcohol. Si tomas, no manejes.</p>
   </dialog>
 
   <div class="aviso" id="aviso" role="status"></div>
