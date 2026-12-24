@@ -69,7 +69,7 @@ legend { padding: 0; font-size: 1.55rem; margin-bottom: 8px; }
 .fila :focus-visible { outline-color: var(--oscuro); outline-offset: -4px; }
 .jugadores { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 0 20px; }
 .jugadores button { padding: 0; font: 900 1.6rem/1 var(--rotulo); color: var(--amarillo); }
-.jugadores button::after { content: "×"; margin-left: 6px; color: var(--papel); }
+.jugadores button::after { content: "×"; font-family: Cabin, sans-serif; margin-left: 6px; color: var(--papel); }
 .elegir { display: flex; gap: 22px; }
 .elegir label { cursor: pointer; position: relative; min-height: 44px; display: flex; align-items: center; }
 .elegir input { position: absolute; opacity: 0; inset: 0; margin: 0; width: 100%; height: 100%; cursor: pointer; }
@@ -124,8 +124,13 @@ legend { padding: 0; font-size: 1.55rem; margin-bottom: 8px; }
 .respuestas .ancho { grid-column: 1 / -1; }
 .respuestas.muchas { grid-template-columns: repeat(3, 1fr); gap: 7px; }
 .respuestas.muchas button { min-height: 50px; padding: 4px; font-size: 1.15rem; }
+.respuestas p { align-self: center; font-weight: 700; font-size: 1.1rem; }
+.respuestas.cuenta { grid-template-columns: repeat(var(--n), 1fr); }
+.respuestas .num { font-size: 2rem; }
 
 /* Carta */
+.deuda { display: grid; gap: 4px; margin-top: 8px; padding: 9px 12px; background: var(--oscuro); color: var(--papel); font-weight: 700; font-size: 1.1rem; line-height: 1.2; border-radius: 4px; }
+.deuda[hidden] { display: none; }
 .carta-quien { font-size: 2.1rem; padding-right: 52px; min-height: 1.1em; }
 .naipe { position: relative; flex: 1; display: grid; place-items: center; padding: 14px 0; }
 .naipe #cartaVista { width: 100%; max-width: 372px; height: 100%; display: grid; }
@@ -196,9 +201,19 @@ ol.pasos { list-style: none; counter-reset: paso; display: grid; gap: 7px; }
 .compacta ol.pasos { gap: 4px; }
 .compacta .lamina .marcas { margin: 0; padding: 0 4px 6px; line-height: 1.2; }
 .compacta .pena { padding: 7px 11px; } .compacta .pena b { font-size: 1.35rem; }
+.mini { padding: 4px 0; }
+.mini .cuadro { display: none; }
+.mini .lamina { grid-template: auto auto 1fr / 1fr; }
+.mini .tipo { margin-bottom: 2px; } .mini .lamina h2 { padding: 0 3px; }
+.mini .pasos { padding: 3px; font-size: .94rem; line-height: 1.16; } .mini .pena { padding: 5px 11px; }
 #dado { position: absolute; right: 20px; top: 56px; width: 84px; transform: rotate(9deg); }
 #dado { overflow: visible; } #dado rect { fill: #c92a1c; stroke: var(--oscuro); stroke-width: 3; } #dado circle { fill: var(--papel); }
-.compacta #dado { width: 60px; top: 38px; left: 14px; right: auto; }
+#dado path { fill: #c92a1c; stroke: var(--oscuro); stroke-width: 3; stroke-linejoin: round; } #dado .arista { fill: #e04a35; stroke-width: 1.6; }
+#dado text { font: 900 23px var(--rotulo); fill: var(--papel); text-anchor: middle; dominant-baseline: central; }
+#dado.dos { width: 150px; }
+.compacta #dado.dos { width: 112px; }
+.compacta #dado:not(.dos) { width: 60px; } .compacta #dado { top: 38px; left: 14px; right: auto; }
+.mini #dado { top: 4px; left: auto; right: 8px; width: 46px; } .mini #dado.dos { width: 88px; }
 .acciones { display: flex; justify-content: space-between; gap: 12px; margin-bottom: 8px; }
 .acciones button { padding: 4px 0; text-decoration: underline; text-underline-offset: 4px; }
 .acciones .pide { background: var(--papel); color: var(--oscuro); padding-inline: 14px; border-radius: 4px; text-decoration: none; }
@@ -261,6 +276,7 @@ dl { margin: 0; } dt { font-weight: 700; } dd { margin: 0 0 10px; }
   .ayuda { margin: 4px 0; }
   .principal { min-height: 54px; } .principal span { padding: 8px 0; }
   .segundos { font-size: 2.6rem; margin: 5px 0 8px; } .segundos.frase { font-size: 1.7rem; }
+  .carta-quien { font-size: 1.6rem; } .deuda { margin-top: 8px; padding: 6px 10px; font-size: 1rem; }
   .respuestas button { min-height: 54px; }
   .reto-letra { margin: 8px 0 2px; } .reto-categoria { margin-top: 12px; }
 }
@@ -273,3 +289,25 @@ dl { margin: 0; } dt { font-weight: 700; } dd { margin: 0 0 10px; }
 .opcion .plano { width: 100%; padding: 0; text-align: left; font: 900 1.5rem/1 var(--rotulo); letter-spacing: .025em; word-spacing: .12em; }
 .opcion .seguro { padding: 0 12px; border-radius: 4px; background: #a51d2d; color: var(--papel); text-decoration: none; }
 .pie button:disabled { opacity: .5; }
+
+/* Pirámide de «Fuck you» */
+.pisos { display: flex; align-items: center; justify-content: center; gap: 18px; }
+.pisos button { width: 48px; font: 900 2rem/1 Cabin, sans-serif; } .pisos button:disabled { opacity: .3; }
+.pisos b { min-width: 5em; text-align: center; font: 900 1.6rem/1 var(--rotulo); }
+.piramide { display: grid; gap: 4px; justify-items: center; }
+.piramide div { display: flex; gap: 5px; }
+.piramide i { width: 25px; height: 33px; border-radius: 4px; border: 2px solid var(--oscuro); background: repeating-linear-gradient(45deg, #a51d2d 0 3px, #c4485a 3px 6px); }
+.piramide .abierta { background: #fff; opacity: .5; }
+.piramide .ahora { background: var(--amarillo); opacity: 1; transform: translateY(-3px) rotate(-4deg); }
+.piso { margin: 12px 0 8px; text-align: center; font: 900 1.7rem/1.1 var(--rotulo); }
+#hojaPiramide { padding-bottom: 0; } /* el botón queda siempre a la vista */
+.destapar { position: sticky; bottom: 0; z-index: 1; padding-bottom: 8px; background: var(--papel); } .destapar .principal { width: 100%; }
+#hojaPiramide > p:last-child { padding-bottom: 24px; }
+.fuck { margin: 0 0 12px; padding: 0; list-style: none; display: grid; gap: 8px; } .fuck b { display: block; font: 900 1.25rem/1.15 var(--rotulo); color: #a51d2d; }
+@media (max-height: 700px) { .piramide i { width: 21px; height: 25px; } .piso { margin: 8px 0 6px; } }
+
+/* Menú secreto */
+#inicio .letrero { user-select: none; -webkit-user-select: none; touch-action: manipulation; }
+.minis { list-style: none; margin: 0; padding: 0; }
+.minis li { border-top: 2px dotted #c9a98f; }
+.minis button { width: 100%; padding: 6px 0; text-align: left; font: 900 1.35rem/1.1 var(--rotulo); letter-spacing: .025em; }

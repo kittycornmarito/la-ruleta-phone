@@ -11,7 +11,20 @@ const TARJETA = (x, y, g, ok) => `<g transform="translate(${x} ${y}) rotate(${g}
 const PERSONA = (x, c) => `<g transform="translate(${x} 0)"><path class="${c}" d="M-25 92q0-38 25-38t25 38z"/><circle class="p" cy="34" r="18"/></g>`;
 const FLECHA = (t) => `<path transform="${t}" class="a" d="M0-8h46v-13l28 21-28 21V8H0z"/>`;
 
+// Carta de baraja: palo en rojo (r) o negro (t)
+const PALOS = {
+  corazon: "M0 12Q-18-2-11-10-4-13 0-5 5-13 11-10 18-2 0 12z", rombo: "M0-13Q5-5 11 0 5 6 0 13-5 6-11 0-5-5 0-13z",
+  pica: "M0-13Q17 1 10 8 4 11 2 5L5 13H-5L-2 5Q-4 11-10 8-17 1 0-13z", trebol: "M0-13q8 1 6 9 9-1 8 6-3 6-11 2l3 9h-12l3-9q-8 4-11-2-1-7 8-6-2-8 6-9z",
+};
+const NAIPE = (x, y, g, palo, e = 1) => `<g transform="translate(${x} ${y}) rotate(${g}) scale(${e})"><rect class="p" x="-20" y="-28" width="40" height="56" rx="5"/><path class="${/corazon|rombo/.test(palo) ? "r" : "t"} q" d="${PALOS[palo]}"/></g>`;
+const REVES = (x, y, g = 0, e = 1) => `<g transform="translate(${x} ${y}) rotate(${g}) scale(${e})"><rect class="p" x="-20" y="-28" width="40" height="56" rx="5"/><path class="r" d="M-13-21h26v42h-26z"/><path class="lp f" d="M-7-13L7 13M7-13L-7 13"/></g>`;
+
 const DIBUJOS = {
+  naipes: NAIPE(34, 54, -18, "trebol") + NAIPE(86, 54, 18, "rombo") + NAIPE(60, 46, 0, "corazon", 1.1),
+  moneda: '<circle class="a" cx="60" cy="50" r="34"/><circle class="n f" cx="60" cy="50" r="26"/>' + T(60, 51, 38, "$"),
+  voltear: '<path class="r" d="M38 86l8-60h28l8 60z"/><path class="p" d="M34 82h52v9H34z"/><path class="n f" d="M44 42h32M42 56h36"/><path class="n" d="M18 58Q8 26 34 12M34 12l-12 0M34 12l-3 11"/>',
+  hielo: '<path class="z" d="M24 34l36-16 38 14-2 40-36 20-34-18z"/><path class="p" d="M24 34l36-16 38 14-38 18z"/><path class="n" d="M60 50v42"/><path class="lp" d="M34 52v14M42 58v8"/><path class="z f" d="M14 80q5-10 9 0-4 9-9 0zM100 84q5-9 9 0-4 8-9 0z"/>',
+  salsa: '<path class="a" d="M52 4h16v14H52z"/><path class="r" d="M50 18h20v12q14 6 14 20v38q0 6-6 6H42q-6 0-6-6V50q0-14 14-20z"/><path class="p" d="M36 50h48v28H36z"/><path class="r" d="M46 60q16-2 24 6-4 10-14 6-8-3-10-12z"/><path class="v" d="M46 60l-6-5 9-1z"/>',
   pregunta: GLOBO(T(60, 43, 56, "?", "tr")),
   preguntas: `<path class="a" d="M46 34h62v40H92v16L76 74H46z"/><path class="p" d="M10 8h62v44H42L26 68V52H10z"/>${T(41, 32, 38, "?", "tr")}${T(90, 56, 30, "?")}`,
   globo: GLOBO('<path class="n" d="M30 30h60M30 42h60M30 54h34"/>'),

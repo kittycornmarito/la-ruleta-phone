@@ -2,7 +2,7 @@ const $ = (id) => document.getElementById(id);
 const CLAVE = "la-ruleta-v2";
 const quieto = matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-let estado = { jugadores: [], turno: 0, modo: "completo", meta: 10, mesa: [], vistas: { si: [], no: [] }, historial: [], sonido: true, jugando: false };
+let estado = { jugadores: [], turno: 0, modo: "completo", meta: 10, mesa: [], vistas: { si: [], no: [] }, historial: [], sonido: true, jugando: false, baraja: null, secreto: false, solo: false };
 try { estado = { ...estado, ...JSON.parse(localStorage.getItem(CLAVE)) }; } catch {}
 // Partidas guardadas con la versión anterior, cuando las cartas eran imágenes
 estado.mesa.forEach((c) => { c.mazo ||= c.src.startsWith("No") ? "no" : "si"; });
@@ -16,6 +16,7 @@ let cartaActual = null;
 let evento = null;        // null | "doble" | "duelo" | "papa"
 let rival = null;
 let castigado = null;     // de quién es la carta que se ve
+let deudas = [];          // [jugador, palabras que le faltaron]: un trago por cada una
 
 const jugador = () => estado.jugadores[estado.turno % estado.jugadores.length];
 
@@ -122,6 +123,7 @@ function pintarCasilla(nombre) {
 
 const plural = (n, que = "punto") => `${n} ${que}${n === 1 ? "" : "s"}`;
 const enGrupo = () => estado.jugadores.length > 1;
+const cuantas = () => MODOS[estado.modo].palabras[actual.categoria.nivel];
 const valor = () => actual.categoria.nivel * (evento === "doble" ? 2 : 1);
 
 function actualizarRuleta() {
@@ -130,15 +132,15 @@ function actualizarRuleta() {
   rotular("btnGirar", girando ? "Girando…" : actual ? "¡Ya!" : "Girar");
   $("ayuda").textContent = girando ? "" : !actual
     ? (jugador().fallos >= 2 && !evento ? "Llevas dos fallos: tendrás al menos 30 segundos." : "Desliza la rueda o toca Girar.")
-    : (evento === "papa" ? "La letra y el tiempo no cuentan. " : `Vale ${plural(valor())}. `) + (cambioUsado ? "" : evento === "papa" ? "Cambia la categoría si quieres." : "Puedes cambiar una.");
+    : (evento === "papa" ? "La letra y el tiempo no cuentan. " : `Di ${plural(cuantas(), "palabra")}. Vale ${plural(valor())}. `) + (cambioUsado ? "" : evento === "papa" ? "Cambia la categoría si quieres." : "Puedes cambiar una.");
 }
 const rotular = (id, texto) => { $(id).firstElementChild.textContent = texto; };
 
 async function girarTodo() {
   girando = true;
-  const nueva = tirada(jugador().fallos >= 2);
+  const nueva = tirada(jugador().fallos >= 2, estado.modo);
   // En la papa caliente todos dicen varias palabras: hace falta una categoría fácil
-  while (evento === "papa" && nueva.categoria.nivel > 1) Object.assign(nueva, tirada());
+  while (evento === "papa" && nueva.categoria.nivel > 1) Object.assign(nueva, tirada(false, estado.modo));
   actual = null;
   Object.keys(RUEDAS).forEach(pintarCasilla);
   actualizarRuleta();
@@ -155,15 +157,16 @@ async function cambiarUna(nombre) {
   const ayuda = jugador().fallos >= 2;
   const cambian = [nombre];
   if (nombre === "letra") actual.letra = elegirLetra(actual.categoria, actual.letra);
-  if (nombre === "tiempo") actual.tiempo = elegirTiempo(actual.categoria, ayuda, actual.tiempo);
+  if (nombre === "tiempo") actual.tiempo = elegirTiempo(actual.categoria, ayuda, actual.tiempo, estado.modo);
   if (nombre === "categoria") {
     const antes = actual.categoria;
     do actual.categoria = elegirCategoria(evento === "papa" ? null : actual.letra, antes);
     while (evento === "papa" && actual.categoria.nivel > 1);
     if (evento === "papa") { actual.letra = elegirLetra(actual.categoria); cambian.push("letra"); }
     // Si la nueva es más difícil, el tiempo sube hasta su mínimo
-    if (actual.tiempo < TIEMPO_MINIMO[actual.categoria.nivel]) {
-      actual.tiempo = TIEMPO_MINIMO[actual.categoria.nivel];
+    const minimo = MODOS[estado.modo].minimo[actual.categoria.nivel];
+    if (actual.tiempo < minimo) {
+      actual.tiempo = minimo;
       cambian.push("tiempo");
     }
   }
@@ -193,9 +196,10 @@ function sortearEvento() {
 }
 
 function nuevoTurno() {
+  if (estado.solo) return turnoDeMinijuego();
   evento = sortearEvento();
   rival = evento === "duelo" ? azar(estado.jugadores.filter((j) => j !== jugador())) : null;
-  actual = null; cambioUsado = false; cartaActual = null;
+  actual = null; cambioUsado = false; cartaActual = null; deudas = [];
   Object.keys(RUEDAS).forEach(pintarCasilla);
   $("turno").textContent = jugador().nombre;
   $("marcador").textContent = estado.meta ? `${jugador().puntos} de ${estado.meta} puntos` : plural(jugador().puntos);
@@ -233,6 +237,7 @@ function contar(segundos, alFinal, secreto = false) {
   clearInterval(reloj);
   reloj = setInterval(tic, 100);
   tic();
+  ajustarLetra();
 }
 function frase(texto) {
   $("segundos").hidden = false;
@@ -250,21 +255,38 @@ function ajustarLetra() {
 }
 addEventListener("resize", () => { if (!$("reto").hidden) ajustarLetra(); });
 
-// opciones: [texto, acción, clase]
+// opciones: [texto, acción, clase], o solo un texto para poner una pregunta entre los botones
 function responder(opciones) {
-  $("respuestas").replaceChildren(...opciones.map(([texto, accion, clase]) => {
+  $("respuestas").replaceChildren(...opciones.map((opcion) => {
+    if (typeof opcion === "string") return crear("p", opcion, "ancho");
+    const [texto, accion, clase] = opcion;
     const b = crear("button", texto, clase);
     b.type = "button";
     b.onclick = accion;
     return b;
   }));
+  $("respuestas").classList.remove("cuenta");
   $("respuestas").classList.toggle("muchas", opciones.length > 5);
   ajustarLetra();
 }
 
+// Pregunta cuántas palabras se dijeron: de 0 a n - 1, y "todas" si se pide
+function preguntarCuantas(n, accion, todas) {
+  if (n === 1 && todas) return responder([["No la dijo", () => accion(0), "no"], ["¡La dijo!", todas, "si"]]);
+  if (n === 1) return accion(0);
+  responder([...(todas ? [[`¡Dijo las ${n}!`, todas, "si ancho"], "¿No? ¿Cuántas dijo?"] : []),
+    ...Array.from({ length: n }, (_, i) => [String(i), () => accion(i), "no num"])]);
+  $("respuestas").classList.remove("muchas");
+  $("respuestas").style.setProperty("--n", n);
+  $("respuestas").classList.add("cuenta");
+  ajustarLetra();
+}
+const nombreY = (p, uno, varios) => p === TODOS() ? varios : `${p.nombre} ${uno}`;
+const textoDeuda = ([p, n]) => `${n === 1 ? "Faltó" : "Faltaron"} ${plural(n, "palabra")}: ${nombreY(p, "toma", "tomen")} ${plural(n, "trago")}.`;
+
 function empezarReto() {
   const { categoria, letra, tiempo } = actual;
-  const papa = evento === "papa", j = jugador();
+  const papa = evento === "papa", j = jugador(), n = cuantas();
   $("reto").classList.toggle("papa", papa);
   $("retoCategoria").textContent = categoria.nombre;
   $("retoLetra").hidden = papa;
@@ -279,25 +301,41 @@ function empezarReto() {
       frase("¡Explotó! ¿Quién lo tenía?");
       responder(estado.jugadores.map((p) => [p.nombre, () => {
         estado.jugadores.forEach((o) => { if (o !== p) o.puntos++; });
+        deudas = [[p, 1]];
         anotar(`A ${p.nombre} le explotó la papa caliente`);
         irACarta(p, false);
       }]));
     }, true);
     return;
   }
-  $("retoModo").textContent = categoria.contiene ? "La palabra debe llevar esta letra." : "La palabra empieza por esta letra.";
+  const conLetra = categoria.contiene ? `lleva la ${letra}` : `empieza por ${letra}`;
+  $("retoModo").textContent = (n === 1 ? `Di 1 palabra que ${categoria.contiene ? `lleve la ${letra}` : `empiece por ${letra}`}.`
+    : `Di ${n} palabras. La primera ${conLetra}; las demás, por la que quieras.`) +
+    (evento === "duelo" ? " Gana quien las diga primero; el otro toma las que le falten." : " Cada una que falte es un trago.");
   if (evento === "duelo") {
     $("retoQuien").textContent = `${j.nombre} contra ${rival.nombre}`;
     const gana = (p, otro) => () => {
-      p.puntos += valor();
-      anotar(`${p.nombre} le ganó el duelo a ${otro.nombre}, +${valor()}`);
-      irACarta(otro, false);
+      preguntarA(otro, () => {
+        p.puntos += valor();
+        anotar(`${p.nombre} le ganó el duelo a ${otro.nombre}, +${valor()}`);
+        irACarta(otro, false);
+      });
+    };
+    // El que no terminó toma por las palabras que le faltaron
+    const preguntarA = (p, luego) => {
+      clearInterval(reloj);
+      fase("reto");
+      frase(`¿Cuántas dijo ${p.nombre}?`);
+      preguntarCuantas(n, (dichas) => { deudas.push([p, n - dichas]); luego(); });
     };
     responder([[`Ganó ${j.nombre}`, gana(j, rival)], [`Ganó ${rival.nombre}`, gana(rival, j)],
-      ["Ninguno", () => { anotar(`${j.nombre} y ${rival.nombre} empataron el duelo`); irACarta(j, false); }, "no ancho"]]);
+      ["Ninguno", () => preguntarA(j, () => preguntarA(rival, () => {
+        anotar(`${j.nombre} y ${rival.nombre} empataron el duelo`);
+        irACarta(j, false);
+      })), "no ancho"]]);
   } else {
     $("retoQuien").textContent = `Te toca, ${j.nombre}`;
-    responder([["No la dijo", fallo, "no"], ["¡La dijo!", acierto, "si"]]);
+    preguntarCuantas(n, fallo, acierto);
   }
   contar(tiempo, () => frase("¡Se acabó el tiempo!"));
 }
@@ -308,15 +346,16 @@ function acierto() {
   anotar(`${j.nombre} acertó ${actual.categoria.nombre} con ${actual.letra}, +${valor()}`);
   irACarta(j, true);
 }
-function fallo() {
-  const j = jugador();
+function fallo(dichas) {
+  const j = jugador(), n = cuantas();
   j.fallos++;
-  anotar(`${j.nombre} falló ${actual.categoria.nombre} con ${actual.letra}`);
+  deudas = [[j, n - dichas]];
+  anotar(`${j.nombre} dijo ${dichas} de ${n} en ${actual.categoria.nombre}: ${plural(n - dichas, "trago")}`);
   if (!enGrupo()) return irACarta(j, false);
   // Robo: los demás tienen 8 segundos
   fase("reto");
   $("retoQuien").textContent = "¿Quién se la roba?";
-  $("retoModo").textContent = "Toca el nombre del primero que la diga. Gana 1 punto.";
+  $("retoModo").textContent = `${textoDeuda(deudas[0])} El primero que diga una de las que faltaron gana 1 punto.`;
   responder([...estado.jugadores.filter((p) => p !== j).map((p) => [p.nombre, () => {
     p.puntos++;
     anotar(`${p.nombre} se robó el punto`);
@@ -336,6 +375,8 @@ function irACarta(quien, buena) {
   if (buena) { melodia([523, 659, 784]); petalos(); } else melodia([262, 220]);
   $("carta").dataset.mazo = buena ? "si" : "no";
   $("cartaQuien").textContent = quien === TODOS() ? "Saquen carta" : `Carta para ${quien.nombre}`;
+  $("deuda").hidden = !deudas.length;
+  $("deuda").replaceChildren(...deudas.map((d) => crear("span", textoDeuda(d))));
   const sigue = estado.jugadores[(estado.turno + 1) % estado.jugadores.length];
   rotular("btnSiguiente", ganadorSiTermina() ? "Ver quién ganó" : enGrupo() ? `Sigue ${sigue.nombre}` : "Otra ronda");
   ver("carta", buena ? "bien" : "mal");
@@ -345,7 +386,7 @@ const TODOS = () => estado.jugadores.find((j) => j.nombre === "Todos");
 
 // La partida acaba al cerrar la vuelta, para que todos jueguen los mismos turnos. Si hay empate, sigue
 function ganadorSiTermina() {
-  if (!estado.meta || (estado.turno + 1) % estado.jugadores.length) return null;
+  if (estado.solo || !estado.meta || (estado.turno + 1) % estado.jugadores.length) return null;
   const [a, b] = [...estado.jugadores].sort((x, y) => y.puntos - x.puntos);
   return a.puntos >= estado.meta && a.puntos !== b?.puntos ? a : null;
 }
@@ -387,7 +428,7 @@ function pintarPena([texto, cuanto]) {
     vasos.querySelectorAll("svg").forEach((v) => entintar(v, 5));
     p.append(vasos);
   } else {
-    total.textContent = { dado: "Lo que diga el dado", "dado x2": "El doble del dado" }[cuanto] || cuanto;
+    total.textContent = { dado: "Lo que diga el dado", "dado x2": MODOS[estado.modo].caras > 6 ? "El doble del dado, máximo 8" : "El doble del dado" }[cuanto] || cuanto;
     p.append(total);
     if (/dado/.test(cuanto)) {
       const dado = crear("i", null, "vasitos");
@@ -419,8 +460,8 @@ function tituloAMano(texto) {
   return h;
 }
 
-function crearCarta({ mazo, tipo, n }) {
-  const c = CARTAS[mazo + n], t = TIPOS[tipo];
+function crearCarta({ mazo, tipo, n, orden = [] }) {
+  const c = CARTAS[mazo + n], t = TIPOS[tipo], textos = pasosDe(c, orden);
   const el = crear("article", null, "lamina");
   t.colores.split(" ").forEach((color, i) => el.style.setProperty(`--c${i + 1}`, color));
   const cuadro = crear("div", null, "cuadro");
@@ -428,34 +469,59 @@ function crearCarta({ mazo, tipo, n }) {
     `<svg class="dibujo" viewBox="0 -8 240 168" preserveAspectRatio="xMidYMax meet" aria-hidden="true">${ESCENAS[c.escena]()}</svg>`;
   entintar(cuadro.lastElementChild);
   const cuerpo = crear("div", null, "cuerpo");
-  const pasos = crear(c.pasos.length > 1 ? "ol" : "div", null, "pasos");
-  pasos.append(...c.pasos.map((p) => crear(c.pasos.length > 1 ? "li" : "p", p)));
+  const pasos = crear(textos.length > 1 ? "ol" : "div", null, "pasos");
+  pasos.append(...textos.map((p) => crear(textos.length > 1 ? "li" : "p", p)));
   cuerpo.append(tituloAMano(c.titulo), pasos);
   const datos = [...(c.marcas || "").split(" ").filter(Boolean).map((m) => MARCAS[m]), c.dura && `Dura ${c.dura}`].filter(Boolean);
   if (datos.length) cuerpo.append(crear("p", datos.join(" · "), "marcas"));
   el.append(crear("p", t.nombre, "tipo"), cuadro, cuerpo);
   // Las de besos y prendas sin castigo escrito también se pueden rechazar
-  const pena = c.pena || (["siosi", "besitos"].includes(tipo) && ["Si alguien no quiere", "Cambien la carta"]);
+  const pena = c.pena || (["siosi", "besitos", "candela"].includes(tipo) && ["Si alguien no quiere", "Cambien la carta"]);
   if (pena) el.append(pintarPena(pena));
   return el;
 }
 const SOL = Array.from({ length: 10 }, (_, i) => `<path d="${petalo(i * 36, 14, 99, 16)}"/>`).join("");
 
+// Quiénes juegan las cartas de grupo: primero el de la carta y luego los demás revueltos, hasta 8.
+// Sin nombres no se sabe cuántos son, y esas cartas no salen
+function enRuedo() {
+  if (TODOS() && !estado.solo) return [];
+  if (estado.solo) {
+    // Para probar con poca gente se completan 4 puestos
+    const nombres = estado.jugadores.map((j) => j.nombre);
+    for (let i = 2; nombres.length < 4; i++) if (!nombres.includes(`Jugador ${i}`)) nombres.push(`Jugador ${i}`);
+    return [castigado.nombre, ...nombres.filter((n) => n !== castigado.nombre)].slice(0, 8);
+  }
+  const otros = estado.jugadores.filter((j) => j !== castigado).map((j) => [Math.random(), j.nombre]).sort((a, b) => a[0] - b[0]);
+  return [castigado.nombre, ...otros.map(([, nombre]) => nombre)].slice(0, 8);
+}
+
 function mostrarCarta() {
   const mazo = $("carta").dataset.mazo;
-  cartaActual = sacarCarta(mazo, estado.modo === "suave", estado.vistas[mazo]);
+  const { modo, baraja, solo } = estado, orden = enRuedo();
+  cartaActual = { ...(pedida || sacarCarta(mazo, { modo, baraja, solo, n: orden.length }, estado.vistas[mazo])), orden };
+  pedida = null;
   guardar();
   const c = CARTAS[mazo + cartaActual.n], naipe = $("naipe");
   $("cartaVista").replaceChildren(crearCarta(cartaActual));
   $("dado").toggleAttribute("hidden", true);
   // Se resalta el dado si la carta lo pide; la mesa solo aparece si la carta sigue activa
-  $("btnDado").classList.toggle("pide", !!c.dado || /dado/.test(c.pena?.[1]));
+  clearInterval(dadoT);
+  $("btnDado").disabled = false;
+  $("btnOtra").textContent = estado.solo ? "Ver la lista" : "Cambiar carta";
+  $("btnDado").hidden = !!c.piramide;
+  $("btnPiramide").hidden = !c.piramide;
+  if (c.piramide) armarPiramide();
+  $("btnDado").textContent = c.dados ? "Tirar los 2 dados" : MODOS[estado.modo].caras > 6 ? "Tirar dado de 8" : "Tirar dado";
+  $("btnDado").classList.toggle("pide", !!c.dado || !!c.dados || /dado/.test(c.pena?.[1]));
   $("btnMesa").hidden = !(c.mesa ?? (cartaActual.tipo === "regla" || c.dura || c.marcas?.includes("guarda")));
   $("btnMesa").textContent = "Dejar en la mesa";
   $("btnMesa").disabled = false;
   // Si no cabe en la pantalla, el dibujo se achica y pasa al lado del título
-  naipe.classList.remove("compacta");
-  naipe.classList.toggle("compacta", document.documentElement.scrollHeight > innerHeight);
+  const noCabe = () => document.documentElement.scrollHeight > innerHeight;
+  naipe.classList.remove("compacta", "mini");
+  naipe.classList.toggle("compacta", noCabe());
+  naipe.classList.toggle("mini", noCabe()); // y si ni así cabe, se va el dibujo
   naipe.classList.remove("entra"); void naipe.offsetWidth; naipe.classList.add("entra");
 }
 
@@ -465,30 +531,80 @@ function siguienteTurno() {
   estado.turno++;
   guardar();
   nuevoTurno();
-  if (estado.turno % Math.max(8, estado.jugadores.length * 2) === 0) avisar("Ronda de agua para todos");
+  // En difícil se toma más, así que el agua llega más seguido
+  const cada = estado.modo === "dificil" ? Math.max(5, estado.jugadores.length) : Math.max(8, estado.jugadores.length * 2);
+  if (estado.turno % cada === 0) avisar("Ronda de agua para todos");
 }
 
 const PINTAS = { 1: [4], 2: [2, 6], 3: [2, 4, 6], 4: [0, 2, 6, 8], 5: [0, 2, 4, 6, 8], 6: [0, 2, 3, 5, 6, 8] };
-function pintarDado(n) {
-  $("dado").innerHTML = '<rect width="60" height="60" rx="11"/>' +
-    PINTAS[n].map((p) => `<circle cx="${15 + (p % 3) * 15}" cy="${15 + Math.floor(p / 3) * 15}" r="5.5"/>`).join("");
-  $("dado").setAttribute("aria-label", `Dado: ${n}`);
+// Uno o dos dados. El de 8 caras lleva el número escrito, como los de verdad
+function pintarDado(valores, caras) {
+  const uno = (n) => (caras > 6
+    ? `<path d="M30 1 58 17v26L30 59 2 43V17z"/><path class="arista" d="M30 1 8 40h44zM8 40 2 17M52 40l6-23M8 40l22 19 22-19"/><text x="30" y="29">${n}</text>`
+    : '<rect width="60" height="60" rx="11"/>' + PINTAS[n].map((p) => `<circle cx="${15 + (p % 3) * 15}" cy="${15 + Math.floor(p / 3) * 15}" r="5.5"/>`).join(""));
+  $("dado").setAttribute("viewBox", `0 0 ${valores.length * 68 - 8} 60`);
+  $("dado").classList.toggle("dos", valores.length > 1);
+  $("dado").innerHTML = valores.map((n, i) => `<g transform="translate(${i * 68} 0)">${uno(n)}</g>`).join("");
+  $("dado").setAttribute("aria-label", `${valores.length > 1 ? "Dados" : "Dado"}: ${valores.join(" y ")}`);
+}
+// Qué pasa en Threeman con cada tirada
+function leerThreeman([a, b]) {
+  const que = [(a === 3 || b === 3 || a + b === 3) && "toma el Threeman", a + b === 7 && "toma el de la izquierda", a + b === 11 && "toma el de la derecha",
+    a + b === 9 && "toman todos", a === b && "repartes 1 trago"].filter(Boolean);
+  return `${a} y ${b}: ${que.length ? que.join(", ") : "no pasa nada, sigue el otro"}`;
 }
 let dadoT;
 function tirarDado() {
-  const caras = estado.modo === "suave" ? 3 : 6;
+  const dobles = CARTAS[cartaActual.mazo + cartaActual.n].dados === 2;
+  const caras = dobles ? 6 : MODOS[estado.modo].caras;
   let quedan = quieto ? 1 : 8;
   $("dado").toggleAttribute("hidden", false);
   $("btnDado").disabled = true;
   clearInterval(dadoT);
   dadoT = setInterval(() => {
-    pintarDado(1 + Math.floor(Math.random() * caras));
+    const valores = Array.from({ length: dobles ? 2 : 1 }, () => 1 + Math.floor(Math.random() * caras));
+    pintarDado(valores, caras);
     pitar(420, 0.03, 0, 0.08);
     if (--quedan) return;
     clearInterval(dadoT);
     $("btnDado").disabled = false;
     vibrar(30);
+    if (dobles) avisar(leerThreeman(valores));
   }, 75);
+}
+
+/* ---------- Pirámide de «Fuck you» ---------- */
+// Lleva la cuenta de una pirámide de verdad: cuántas cartas van y cuánto vale el piso
+let torre = null; // { n, pisos, van }
+function armarPiramide() {
+  const n = Math.max(3, cartaActual.orden.length);
+  torre = { n, pisos: PISOS[n], van: 0 };
+  pintarPiramide();
+}
+function pintarPiramide() {
+  const { n, pisos, van } = torre, p = piramide(n, pisos);
+  $("numPisos").textContent = `${pisos} pisos`;
+  $("menosPisos").disabled = van > 0 || pisos <= 3;
+  $("masPisos").disabled = van > 0 || pisos >= 8;
+  $("armarPiramide").textContent = `Pongan ${p.cartas} cartas boca abajo: ${pisos} en la fila de abajo, ${pisos - 1} encima, hasta llegar a 1. ` +
+    `A cada uno de los ${n} le tocan ${p.mano} cartas, sin mostrarlas.${p.sobran ? ` ${p.sobran === 1 ? "Sobra 1" : `Sobran ${p.sobran}`}: aparte.` : ""}`;
+  let puesta = 0, piso = 0;
+  const filas = [];
+  for (let f = 1; f <= pisos; f++) {
+    const fila = crear("div");
+    for (let i = 0; i < pisos - f + 1; i++) {
+      puesta++;
+      if (puesta === van) piso = f;
+      fila.append(crear("i", null, puesta < van ? "abierta" : puesta === van ? "abierta ahora" : ""));
+    }
+    filas.unshift(fila);
+  }
+  $("piramide").replaceChildren(...filas);
+  $("piramide").setAttribute("aria-label", `Van ${van} de ${p.cartas} cartas`);
+  $("pisoActual").textContent = piso ? `Piso ${piso}: ${plural(piso, "trago")}` : "Cuando estén listos, destapen la primera";
+  rotular("btnDestapar", van >= p.cartas ? "Listo, terminar" : van ? "Destapar otra" : "Destapar carta");
+  $("btnTapar").hidden = !van;
+  $("armado").hidden = van > 0;
 }
 
 let avisoT;
@@ -515,6 +631,48 @@ function petalos() {
       { transform: `translate(${x}px,${innerHeight * 0.65}px) rotate(700deg)`, opacity: 0 },
     ], { duration: 1200 + Math.random() * 700, easing: "ease-out", fill: "forwards" });
   }
+}
+
+/* ---------- Menú secreto: minijuegos sin ruleta ---------- */
+let pedida = null; // carta escogida en la lista
+function turnoDeMinijuego() {
+  evento = null; deudas = []; actual = null;
+  castigado = jugador();
+  $("carta").dataset.mazo = "si";
+  $("deuda").hidden = true;
+  $("cartaQuien").textContent = castigado === TODOS() ? "Minijuego" : `Empieza ${castigado.nombre}`;
+  rotular("btnSiguiente", "Otro minijuego");
+  ver("carta", "bien");
+  pintarMesa();
+  mostrarCarta();
+}
+function pintarSecreto() {
+  $("secreto").hidden = !estado.secreto;
+  document.querySelector(`[name="solo"][value="${+estado.solo}"]`).checked = true;
+}
+function abrirLista() {
+  $("listaMini").replaceChildren(...MINIJUEGOS.flatMap((tipo) => {
+    const ul = crear("ul", null, "minis");
+    MAZOS.si.tipos.filter(([t]) => t === tipo).forEach(([, a, b]) => rango(a, b).forEach((n) => {
+      const c = CARTAS[`si${n}`];
+      if (c.escena !== `si${n}`) return;
+      const li = crear("li"), boton = crear("button", c.titulo);
+      boton.type = "button";
+      boton.onclick = () => {
+        $("hojaLista").close();
+        pedida = { mazo: "si", tipo, n };
+        if (!$("inicio").hidden) {
+          document.querySelector('[name="solo"][value="1"]').checked = true;
+          $("formInicio").requestSubmit();
+          if (!$("inicio").hidden) pedida = null; // faltaba algo por llenar
+        } else mostrarCarta();
+      };
+      li.append(boton);
+      ul.append(li);
+    }));
+    return [crear("h3", TIPOS[tipo].nombre), ul];
+  }));
+  $("hojaLista").showModal();
 }
 
 /* ---------- Mesa, puntos y jugadores ---------- */
@@ -569,8 +727,7 @@ function pintarSonido() {
   $("btnSonido").setAttribute("aria-pressed", estado.sonido);
 }
 function pintarModo() {
-  $("notaModo").textContent = document.querySelector('[name="modo"]:checked').value === "suave"
-    ? "Sin besos ni prendas. El dado llega hasta 3." : "Todas las cartas, con besos y prendas. El dado llega hasta 6.";
+  $("notaModo").textContent = MODOS[document.querySelector('[name="modo"]:checked').value].nota;
 }
 
 /* ---------- Eventos ---------- */
@@ -583,6 +740,8 @@ $("formInicio").onsubmit = (e) => {
   const datos = new FormData(e.target);
   estado.modo = datos.get("modo");
   estado.meta = +datos.get("meta");
+  estado.baraja = datos.get("baraja") === "1";
+  estado.solo = estado.secreto && datos.get("solo") === "1";
   reiniciar();
   estado.jugando = true;
   guardar();
@@ -602,8 +761,31 @@ document.querySelectorAll('[name="modo"]').forEach((r) => { r.onchange = pintarM
 const otraVez = () => { reiniciar(); estado.jugando = true; guardar(); nuevoTurno(); };
 $("btnRevancha").onclick = otraVez;
 $("btnCambiar").onclick = volverAlInicio;
-$("btnOtra").onclick = mostrarCarta;
+$("btnOtra").onclick = () => (estado.solo ? abrirLista() : mostrarCarta());
+$("btnLista").onclick = abrirLista;
+// Cinco toques seguidos en el título muestran o esconden el menú secreto
+let toques = 0, toquesT;
+document.querySelector("#inicio .letrero").onclick = () => {
+  clearTimeout(toquesT);
+  toquesT = setTimeout(() => { toques = 0; }, 1500);
+  if (++toques < 5) return;
+  toques = 0;
+  estado.secreto = !estado.secreto;
+  estado.solo = false;
+  guardar(); pintarSecreto(); vibrar(40);
+  avisar(estado.secreto ? "Menú secreto abierto" : "Menú secreto escondido");
+};
 $("btnDado").onclick = tirarDado;
+$("btnPiramide").onclick = () => $("hojaPiramide").showModal();
+$("menosPisos").onclick = () => { torre.pisos--; pintarPiramide(); };
+$("masPisos").onclick = () => { torre.pisos++; pintarPiramide(); };
+$("btnTapar").onclick = () => { torre.van = 0; pintarPiramide(); };
+$("btnDestapar").onclick = () => {
+  if (torre.van >= piramide(torre.n, torre.pisos).cartas) return $("hojaPiramide").close();
+  torre.van++;
+  pitar(520, 0.08, 0, 0.12, "triangle"); vibrar(20);
+  pintarPiramide();
+};
 $("btnMesa").onclick = () => {
   estado.mesa.push({ ...cartaActual, de: castigado.nombre });
   $("btnMesa").textContent = "En la mesa";
@@ -647,5 +829,7 @@ pintarSonido();
 pintarJugadores();
 document.querySelector(`[name="modo"][value="${estado.modo}"]`).checked = true;
 document.querySelector(`[name="meta"][value="${estado.meta}"]`).checked = true;
+if (estado.baraja !== null) document.querySelector(`[name="baraja"][value="${+estado.baraja}"]`).checked = true;
 pintarModo();
+pintarSecreto();
 if (estado.jugando && estado.jugadores.length) nuevoTurno(); // sigue la partida tras recargar

@@ -22,6 +22,15 @@
     <main id="inicio" class="vista">
       <h1 class="letrero">La Ruleta</h1>
       <form id="formInicio">
+        <!-- Escondido: aparece y desaparece al tocar 5 veces el título -->
+        <fieldset id="secreto" hidden>
+          <legend>Menú secreto</legend>
+          <div class="elegir">
+            <label><input type="radio" name="solo" value="0" checked><span>Juego completo</span></label>
+            <label><input type="radio" name="solo" value="1"><span>Solo minijuegos</span></label>
+          </div>
+          <button type="button" class="plano" id="btnLista">Escoger uno de la lista</button>
+        </fieldset>
         <fieldset>
           <legend>¿Quiénes juegan?</legend>
           <div class="fila">
@@ -35,8 +44,17 @@
           <div class="elegir">
             <label><input type="radio" name="modo" value="suave"><span>Suave</span></label>
             <label><input type="radio" name="modo" value="completo"><span>Completo</span></label>
+            <label><input type="radio" name="modo" value="dificil"><span>Difícil</span></label>
           </div>
           <p class="nota" id="notaModo"></p>
+        </fieldset>
+        <fieldset>
+          <legend>¿Tienen una baraja a la mano?</legend>
+          <div class="elegir">
+            <label><input type="radio" name="baraja" value="1" required><span>Sí</span></label>
+            <label><input type="radio" name="baraja" value="0"><span>No</span></label>
+          </div>
+          <p class="nota">Con baraja salen más juegos, como «Fuck you» y «El bus».</p>
         </fieldset>
         <fieldset>
           <legend>¿Hasta cuántos puntos?</legend>
@@ -83,12 +101,14 @@
 
     <main id="carta" class="vista" hidden>
       <h1 class="carta-quien" id="cartaQuien"></h1>
+      <p class="deuda" id="deuda" hidden></p>
       <div class="naipe" id="naipe">
         <div id="cartaVista"></div>
         <svg id="dado" viewBox="0 0 60 60" role="img" hidden></svg>
       </div>
       <div class="acciones">
         <button id="btnDado" type="button">Tirar dado</button>
+        <button id="btnPiramide" class="pide" type="button">Abrir la pirámide</button>
         <button id="btnMesa" type="button">Dejar en la mesa</button>
         <button id="btnOtra" type="button">Cambiar carta</button>
       </div>
@@ -141,20 +161,52 @@
     </div>
   </dialog>
 
+  <dialog id="hojaLista" aria-labelledby="t6">
+    <div class="hoja-cab"><h2 id="t6">Minijuegos</h2><button type="button" class="cerrar">Cerrar</button></div>
+    <div id="listaMini"></div>
+  </dialog>
+
+  <dialog id="hojaPiramide" aria-labelledby="t5">
+    <div class="hoja-cab"><h2 id="t5">Fuck you</h2><button type="button" class="cerrar">Cerrar</button></div>
+    <div id="armado"><div class="pisos"><button type="button" id="menosPisos" aria-label="Quitar un piso">−</button><b id="numPisos"></b><button type="button" id="masPisos" aria-label="Agregar un piso">+</button></div>
+    <p id="armarPiramide"></p></div>
+    <div class="piramide" id="piramide" role="img"></div>
+    <div class="destapar">
+      <p class="piso" id="pisoActual" aria-live="polite"></p>
+      <button type="button" class="principal" id="btnDestapar"><span>Destapar carta</span></button>
+    </div>
+    <button type="button" class="plano" id="btnTapar">Empezar de nuevo</button>
+    <h3>¿Tienes el mismo número?</h3>
+    <ol class="fuck">
+      <li><b>«Fuck you, Ana»</b> Muestras tu carta y Ana toma los tragos del piso.</li>
+      <li><b>«Recontra fuck you»</b> Si Ana también tiene ese número, muestra la suya y se los manda a otro.</li>
+      <li><b>«Requete recontra fuck you»</b> Si a quien le llegó tiene la última carta de ese número, los manda otra vez. Ahí se acaba.</li>
+    </ol>
+    <p>Abajo se manda 1 trago, en el segundo piso 2, y así hasta la punta. Si son muchos, repártelos entre varios. Cada carta tuya se usa una sola vez.</p>
+  </dialog>
+
   <dialog id="hojaReglas" aria-labelledby="t3">
     <div class="hoja-cab"><h2 id="t3">Cómo se juega</h2><button type="button" class="cerrar">Cerrar</button></div>
-    <p>Gira la ruleta y di una palabra de esa categoría con esa letra antes de que se acabe el tiempo. Luego saca una carta: si acertaste suele ser buena, si fallaste prepárate.</p>
+    <p>Gira la ruleta y di las palabras que te pidan de esa categoría antes de que se acabe el tiempo. La primera va con la letra que salió; las demás, con la que quieras. Luego saca una carta: si las dijiste todas suele ser buena, si no, prepárate.</p>
+    <h3>Si te faltan palabras</h3>
+    <p>Tomas un trago por cada palabra que te faltó. Si eran 3 y dijiste 1, tomas 2. Aplica en todos los modos.</p>
     <p>Las categorías dan 1, 2 o 3 puntos según lo difíciles que sean. Puedes cambiar una sola casilla por turno. Si fallas dos veces seguidas, tendrás al menos 30 segundos.</p>
     <h3>Robo</h3>
-    <p>Si alguien falla, los demás tienen 8 segundos. El primero que diga una respuesta se lleva 1 punto.</p>
+    <p>Si alguien falla, los demás tienen 8 segundos. El primero que diga una de las que faltaron se lleva 1 punto.</p>
     <h3>Rondas especiales</h3>
     <dl>
       <dt>Vale doble</dt><dd>El reto da el doble de puntos.</dd>
-      <dt>Duelo</dt><dd>Dos jugadores, la misma letra. Gana el primero que responda y el otro saca la carta.</dd>
-      <dt>Papa caliente</dt><dd>Digan palabras de la categoría y pasen el celular sin repetir. Nadie sabe cuándo explota. Quien lo tenga saca la carta y los demás ganan 1 punto.</dd>
+      <dt>Duelo</dt><dd>Dos jugadores, la misma letra. Gana el primero que las diga todas. El otro toma por las que le faltaron y saca la carta.</dd>
+      <dt>Papa caliente</dt><dd>Digan palabras de la categoría y pasen el celular sin repetir. Nadie sabe cuándo explota. Quien lo tenga toma un trago por la palabra que no dijo y saca la carta; los demás ganan 1 punto.</dd>
+    </dl>
+    <h3>Los modos</h3>
+    <dl>
+      <dt>Suave</dt><dd>1 o 2 palabras. Sin besos ni prendas.</dd>
+      <dt>Completo</dt><dd>2 o 3 palabras. Con besos y prendas.</dd>
+      <dt>Difícil</dt><dd>3 o 4 palabras en 20 o 30 segundos, dado de 8 caras, y se suman las cartas «Candela» y «Zona de peligro».</dd>
     </dl>
     <h3>Las cartas</h3>
-    <p>Haz los pasos en orden. Abajo dice cuánto se toma y quién. Cada vasito es un trago; si hay un dado, tíralo y toma lo que salga.</p>
+    <p>Haz los pasos en orden. Abajo dice cuánto se toma y quién. Cada vasito es un trago, y un trago es un sorbo, no la copa entera. Si hay un dado, tíralo y toma lo que salga.</p>
     <dl>
       <dt>Contra otro</dt><dd>Eliges a quién le toca.</dd>
       <dt>Te la quedas</dt><dd>La carta es tuya hasta que la uses o se acabe el tiempo que dice.</dd>
@@ -162,12 +214,14 @@
       <dt>Dura…</dt><dd>Sigue activa ese tiempo. Déjala en la mesa para que todos la vean.</dd>
       <dt>Una ronda</dt><dd>Termina cuando a todos les ha tocado una vez.</dd>
       <dt>El vaso del centro</dt><dd>En cada ronda se le añade lo que diga el dado. Si te sale «¡Fondo!», te lo tomas.</dd>
+      <dt>Todos al ruedo</dt><dd>Se escriben solas para los que estén jugando, de 3 a 8. Si son más, el juego escoge a 8. Pongan los nombres al empezar para que salgan.</dd>
+      <dt>Saquen la baraja</dt><dd>Solo salen si al empezar dijeron que tienen una.</dd>
       <dt>Prendas</dt><dd>Los zapatos cuentan como un par, y las medias también.</dd>
     </dl>
     <h3>Si quieren cambiarlo</h3>
     <p>Zapatos y medias pueden no contar como prenda para quitar, pero sí para tomar. Las cartas que no se cumplen pueden volver al mazo.</p>
     <h3>Para que salga bien</h3>
-    <p>Nadie está obligado a nada: cambia la carta o pasa al siguiente turno. Se juega igual con bebidas sin alcohol. Si tomas, no manejes.</p>
+    <p>Nadie está obligado a nada: cambia la carta o pasa al siguiente turno. Eso vale también para las cartas más calientes: si alguien no quiere, no se hace. Se juega igual con bebidas sin alcohol. Si tomas, no manejes.</p>
   </dialog>
 
   <div class="aviso" id="aviso" role="status"></div>

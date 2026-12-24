@@ -31,22 +31,40 @@ function elegirLetra(categoria, evitar) {
 }
 
 // ayuda: quien falla dos veces seguidas recibe como mínimo 30 s
-function elegirTiempo(categoria, ayuda, evitar) {
-  const minimo = ayuda ? 30 : TIEMPO_MINIMO[categoria.nivel];
-  return azar(TIEMPOS.filter((t) => t >= minimo && t !== evitar));
+function elegirTiempo(categoria, ayuda, evitar, modo = "completo") {
+  const { minimo, tope } = MODOS[modo];
+  const desde = ayuda ? 30 : minimo[categoria.nivel], hasta = ayuda ? Math.max(tope, 45) : tope;
+  return azar(TIEMPOS.filter((t) => t >= desde && t <= hasta && t !== evitar));
 }
 
-function tirada(ayuda) {
+function tirada(ayuda, modo) {
   const categoria = elegirCategoria();
-  return { categoria, letra: elegirLetra(categoria), tiempo: elegirTiempo(categoria, ayuda) };
+  return { categoria, letra: elegirLetra(categoria), tiempo: elegirTiempo(categoria, ayuda, null, modo) };
 }
+
+// Pirámide de «Fuck you» según cuántos juegan: a menos gente, más pisos. A cada uno le quedan 3 cartas o más
+const PISOS = { 3: 8, 4: 8, 5: 7, 6: 7, 7: 6, 8: 6 };
+function piramide(n, pisos = PISOS[n]) {
+  const cartas = (pisos * (pisos + 1)) / 2, mano = Math.floor((52 - cartas) / n);
+  return { pisos, cartas, mano, sobran: 52 - cartas - mano * n };
+}
+
+// Las cartas de grupo se escriben para los que estén jugando: de 3 a 8.
+const pasosDe = (carta, orden) => (typeof carta.pasos === "function" ? carta.pasos(orden.length, orden) : carta.pasos);
 
 // Saca una carta sin repetir. `vistas` es la lista de números ya usados de ese mazo.
-function sacarCarta(mazo, suave, vistas) {
+// n: cuántos juegan. baraja: si tienen una a la mano. solo: nada más minijuegos, cada uno una vez
+function sacarCarta(mazo, { modo, n, baraja, solo }, vistas) {
   const m = MAZOS[mazo];
   const todas = [];
   m.tipos.forEach(([tipo, a, b]) => {
-    for (let n = a; n <= b; n++) if (!suave || m.suaves.includes(n)) todas.push({ tipo, n });
+    if (modo !== "dificil" && SOLO_DIFICIL.includes(tipo)) return;
+    if (tipo === "baraja" && !baraja) return;
+    if (solo && !MINIJUEGOS.includes(tipo)) return;
+    for (let i = a; i <= b; i++) {
+      if (solo && CARTAS[mazo + i].escena !== mazo + i) continue;
+      if ((modo !== "suave" || m.suaves.includes(i)) && n >= (CARTAS[mazo + i].min || 0)) todas.push({ tipo, n: i });
+    }
   });
   let libres = todas.filter((c) => !vistas.includes(c.n));
   if (!libres.length) { vistas.length = 0; libres = todas; }

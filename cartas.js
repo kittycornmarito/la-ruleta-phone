@@ -1,6 +1,8 @@
 // Las cartas. Cada fila: qué números de cada mazo son, dibujo, título, pasos y extras.
 // Extras: pena [texto, cuánto] (un número de tragos, "dado", o una frase),
+//         min 3 (cuántos hacen falta para que salga), dados 2 (se tiran dos dados normales),
 //         dura "4 turnos", marcas "contra guarda cuando", dado (se tira al cumplirla), mesa (se deja a la vista).
+// Los pasos pueden ser una función (n, o): n = cuántos juegan (3 a 8) y o = sus nombres revueltos; o[0] es de quien es la carta.
 // colores: fondo, sombra, luz, tinta y, si hace falta, otro tono para lo rojo
 const TIPOS = {
   jueguito: { nombre: "Jueguito", colores: "#f08a7b #d9655f #f9bfa6 #4a1530" },
@@ -13,6 +15,11 @@ const TIPOS = {
   publicidad: { nombre: "Espacio publicitario", colores: "#3f9e97 #2b7d7c #9bd6c6 #0f3340" },
   reto: { nombre: "Reto por puto", colores: "#a59cab #6a6379 #dcd2d4 #2a2038" },
   mala: { nombre: "Mala suerte por mk", colores: "#d64c3a #a32c2c #f29069 #3c0c1a #f6c08e" },
+  candela: { nombre: "Candela", colores: "#e8743b #b5431f #ffc27a #3a0d16" },
+  peligro: { nombre: "Zona de peligro", colores: "#7f8a4a #59632f #cfc98a #1f2110" },
+  juego: { nombre: "¡A jugar!", colores: "#5fa8b5 #3d7f8e #bfe0d8 #12303c" },
+  grupo: { nombre: "Todos al ruedo", colores: "#9b6bb0 #704688 #dabbe2 #2b1238" },
+  baraja: { nombre: "Saquen la baraja", colores: "#58a06b #35754a #b7dcae #10301f" },
 };
 const MARCAS = { contra: "Contra otro", guarda: "Te la quedas", cuando: "Úsala cuando quieras" };
 
@@ -21,6 +28,10 @@ const CALLAS = ["Si no respondes", "dado"];
 const verdad = (id, pregunta) => [id, "pregunta", "Verdad o trago", [pregunta], { pena: CALLAS }];
 const historia = (id, tema) => [id, "libro", "Echa el cuento", [tema], { pena: CALLAS }];
 const frase_ = (id, f) => [id, "globo", `«${f}»`, [`Todos terminan cada frase diciendo «${f}».`], { dura: "4 turnos", pena: ["A quien se le olvide", 1] }];
+
+const lista = (nombres, fin = " y ") => (nombres.length < 2 ? nombres.join("") : nombres.slice(0, -1).join(", ") + fin + nombres.at(-1));
+// De a dos; si son impares, quien sobra es juez
+const parejas = (n, o) => `${Array.from({ length: Math.floor(n / 2) }, (_, i) => `${o[2 * i + (n % 2)]} con ${o[2 * i + 1 + (n % 2)]}`).join("; ")}.${n % 2 ? ` ${o[0]} es juez.` : ""}`;
 
 const LISTA_CARTAS = [
   /* Jueguito */
@@ -116,7 +127,7 @@ const LISTA_CARTAS = [
   ["si63 si64 no71 no72", "beso", "Un beso no se le niega a nadie", ["Dale un beso a cada persona del grupo."], { pena: [SI_NO, 4] }],
   ["si65 si66 no73 no74", "besotrago", "Besos por tragos", ["Cuando te toque tomar, puedes ofrecer un beso a cambio.", "Si te dicen que no, tomas lo tuyo y 1 más."], { dura: "todo el juego", mesa: 1 }],
   ["si67", "dado", "Tragos por prendas", ["Tira el dado y toma esa cantidad.", "Elige quién se quita ese mismo número de prendas.", "Si esa persona no quiere, toma el doble que tú."], { dado: 1, pena: [SI_NO, 4] }],
-  ["si68", "beso", "Beso de tres", ["Elige a dos personas y se besan los tres."], { pena: ["Quien no quiera", "dado"] }],
+  ["si68", "beso", "Beso de tres", ["Elige a dos personas y se besan los tres."], { min: 3, pena: ["Quien no quiera", "dado"] }],
   ["si69 no76 no77", "repetir", "El beso que vuelve", ["¿Es la primera vez que sale? Bésate con quien tengas al frente.", "¿Ya había salido? Bésate con la última persona que la sacó."], { pena: [SI_NO, 4] }],
   ["no67", "microfono", "Actuación estelar", ["Finge un orgasmo junto a otra persona.", "El grupo elige con quién."], { pena: [SI_NO, 3] }],
   ["no68", "limon", "Bodyshot", ["Elige a alguien que quiera. Pon sal en su piel y el limón en su boca.", "Pasa la lengua por la sal, toma el trago y muerde el limón."]],
@@ -166,6 +177,107 @@ const LISTA_CARTAS = [
   ["no86 no87", "beso", "Tú les das a todos", ["Pásale con la boca un trago a cada persona del grupo."], { pena: [SI_NO, 4] }],
   ["no88", "cambio", "Cambio de ropa", ["Elige a una persona del sexo opuesto.", "Intercambien una prenda."], { pena: [SI_NO, 4] }],
   ["no92", "zapato", "Trago en zapato", ["Tómate un trago servido en un zapato."], { pena: [SI_NO, 4] }],
+
+  /* Candela: solo sale en el modo difícil */
+  ["si82", "hielo", "Hielo viajero", ["Elige a alguien que quiera.", "Pásale un hielo por el cuello con la boca hasta que se derrita."]],
+  ["si83", "venda", "A ojos cerrados", ["Véndale los ojos a alguien que quiera.", "Rózale la piel con tres cosas distintas. Tiene que adivinar cada una."], { pena: ["Por acierto, tú tomas", 1] }],
+  ["si84", "reloj", "Un minuto en tus manos", ["Elige a alguien.", "Te da un masaje de 1 minuto donde tú le digas."], { marcas: "contra", pena: ["Si no quiere", 2] }],
+  ["si85", "globo", "Al oído", ["Dile a alguien al oído lo que le harías esta noche.", "Esa persona elige: lo cuenta en voz alta o toma."], { marcas: "contra", pena: ["Si no lo cuenta", 2] }],
+  ["si86", "beso", "Casi beso", ["Quédate a un dedo de la boca de alguien que quiera.", "Aguanten 30 segundos. Pierde quien bese primero o se ría."], { pena: ["Quien pierda", 3] }],
+  ["si87", "beso", "Cuello libre", ["Elige a alguien.", "Bésale el cuello durante 10 segundos."], { marcas: "contra", pena: ["Si no quiere", 2] }],
+  ["si88", "vaso", "Manos quietas", ["Elige a alguien. Se sienta con las manos atrás, como si tuviera esposas.", "Tú le das de tomar y le acomodas lo que pida."], { dura: "una ronda", marcas: "contra", pena: ["Si suelta las manos", 2] }],
+  ["si89", "nota", "Baile pegado", ["Elige pareja y pon una canción lenta.", "Bailen sin dejar espacio entre los dos hasta que acabe el coro."], { pena: ["Quien se despegue", 2] }],
+  ["si90", "dedo", "El mapa", ["Elige a alguien que quiera.", "Señala tres partes de tu cuerpo.", "Te besa en la que más le guste."]],
+  ["si91", "camiseta", "Verdad o prenda", ["Hazle a alguien la pregunta más íntima que se te ocurra.", "O la responde, o se quita una prenda."], { marcas: "contra", pena: ["Si se niega", 4] }],
+  ["si92", "corazon", "Vale por un beso", ["Guárdala y cóbrala cuando quieras.", "Pídele a alguien un beso de 15 segundos."], { marcas: "guarda cuando", pena: ["Si te dice que no", 3] }],
+  ["si93", "vasos", "A media luz", ["Bajen la luz.", "Nadie toma con su propia mano: el trago se lo da otra persona, mirándola a los ojos."], { dura: "una ronda", pena: ["A quien se le olvide", 1] }],
+  ["no93", "ojo", "La estatua", ["Quédate sin moverte durante 1 minuto.", "Los demás te dicen cosas al oído para hacerte reír, sin tocarte."], { pena: ["Si te ríes o te mueves", 3] }],
+  ["no94", "corazon", "¿Quién te mueve el piso?", ["Di qué persona del grupo te mueve el piso y por qué.", "Mírala a los ojos mientras lo dices."], { pena: CALLAS }],
+  ["no95", "microfono", "Voz de motel", ["El grupo elige el texto más aburrido que encuentre.", "Léelo en voz alta con tu voz más sexy."], { pena: [SI_NO, 3] }],
+  ["no96", "beso", "El ranking", ["Elige a tres personas del grupo.", "Ordénalas según cómo crees que besan."], { min: 4, pena: [SI_NO, 3] }],
+  ["no97", "camiseta", "Fuera dos", ["Quítate dos prendas. Tú eliges cuáles."], { pena: [SI_NO, 4] }],
+  ["no98", "diente", "Mordisco en la oreja", ["El grupo elige a alguien que quiera.", "Te muerde la oreja, suave, durante 5 segundos."], { pena: [SI_NO, 3] }],
+  ["no99", "fuego", "Tu punto débil", ["Di en qué parte del cuerpo te derrites.", "Si los dos quieren, la persona de tu derecha te besa ahí."], { pena: ["Si no lo dices", 3] }],
+  ["no100", "hielo", "Hielo por la espalda", ["Alguien del grupo te mete un hielo por la espalda.", "Aguanta sin sacarlo hasta que se derrita."], { pena: ["Si lo sacas", 3] }],
+  ["no101", "nota", "Tu mejor movimiento", ["Abraza un cojín.", "Muéstrale al grupo tu mejor movimiento durante 20 segundos."], { pena: [SI_NO, 4] }],
+  ["no102", "preguntas", "Del 1 al 10", ["Di del 1 al 10 cuántas ganas tienes de besar a cada persona del grupo."], { pena: [SI_NO, 4] }],
+
+  /* Zona de peligro: solo sale en el modo difícil */
+  ["si94", "telefono", "Búsquedas recientes", ["Elige a alguien.", "Lee en voz alta sus últimas 5 búsquedas de internet."], { marcas: "contra", pena: ["Si no quiere", 4] }],
+  ["si95", "vasos", "Ruleta de vasos", (n) => [`Sirve ${n - 1} vasos sin que nadie vea: ${n - 2} de agua y 1 de aguardiente.`, "Cada uno de los demás elige uno y lo toman a la vez.", "A quien le salga el aguardiente, cumple un reto tuyo."], { min: 3 }],
+  ["si96", "dado", "Doble o nada", ["Reta a alguien. Los dos tiran el dado.", "Quien saque menos toma la diferencia."], { marcas: "contra", dado: 1 }],
+  ["si97", "martillo", "El verdugo", ["Cuando alguien falle, tú le agregas un castigo: un reto o hasta 2 tragos."], { dura: "2 rondas", marcas: "guarda" }],
+  ["si98", "pregunta", "La pregunta prohibida", ["Haz la pregunta que nadie se atreve a hacer.", "Todos la responden con la verdad, tú también."], { pena: ["Quien se calle", 3] }],
+  ["si99", "pareja", "Encadenados", ["Elige a dos personas.", "No se pueden soltar de la mano, ni para tomar."], { dura: "3 rondas", marcas: "contra", pena: ["Quien se suelte", 2] }],
+  ["si100", "mensaje", "Mensaje dictado", ["Elige a alguien y díctale un mensaje para su crush o su ex.", "Lo lee en voz alta y decide si lo manda."], { marcas: "contra", pena: ["Si no lo manda", 4] }],
+  ["si101", "megafono", "La subasta", ["Inventa un reto terrible.", "Por turnos, cada uno ofrece de 0 a 3 tragos por librarse.", "Quien ofrezca menos hace el reto. Los demás toman lo que ofrecieron."]],
+  ["no103", "salsa", "Trago picante", ["Échale unas gotas de salsa picante a un trago.", "Tómatelo sin hacer caras."], { pena: [SI_NO, 3] }],
+  ["no104", "camara", "Fea y publicada", ["Tómate una selfie con la peor cara que puedas.", "Súbela a tus historias y déjala 20 minutos."], { pena: [SI_NO, 4] }],
+  ["no105", "mensaje", "El grupo escribe", ["Elige un contacto de tu celular.", "El grupo te dicta el mensaje. Mándalo sin explicar nada."], { pena: [SI_NO, 4] }],
+  ["no106", "vaso", "Sin manos", ["No puedes usar las manos para nada.", "Otra persona te da de tomar."], { dura: "una ronda", pena: ["Cada vez que las uses", 1] }],
+  ["no107", "coctel", "A la orden", ["Sirves los tragos de todos y dices «a la orden, mi amor» cada vez."], { dura: "2 rondas", pena: ["Si se te olvida", 1] }],
+  ["no108", "preguntas", "El interrogatorio", (n) => [n > 5 ? "Cuatro personas te hacen una pregunta cada una." : "Cada uno de los demás te hace una pregunta.", "Respóndelas todas, sin mentir."], { min: 3, pena: ["Por cada una que calles", 1] }],
+  ["no109", "martillo", "El juicio", ["Confiesa lo peor que has hecho en una fiesta.", "El grupo vota si eres culpable o inocente."], { pena: ["Si eres culpable", 3] }],
+  ["no110", "silla", "La silla invisible", ["Apoya la espalda en la pared, como si te sentaras en el aire.", "Aguanta 45 segundos."], { pena: ["Si te caes", 3] }],
+  ["no111", "dado", "Dado maldito", ["Tira el dado.", "1 o 2: te salvas. 3 a 5: tomas 2 tragos.", "6 a 8: el grupo te pone un reto."], { dado: 1 }],
+  ["no112", "labial", "Tatuaje de fiesta", ["Alguien te dibuja algo con labial o delineador.", "El grupo elige dónde. No te lo quitas hasta el final."], { pena: [SI_NO, 4] }],
+  ["no113", "reloj", "Bomba de nombres", ["Tienes 10 segundos.", "Di 4 nombres de personas que te hayan gustado."], { pena: ["Por nombre que falte", 1] }],
+  ["no114", "camiseta", "Todo o nada", ["El grupo inventa un reto para ti.", "Lo cumples, o te quitas una prenda y tomas."], { pena: ["Si no lo cumples", 2] }],
+
+  /* Más candela */
+  ["si102", "dedo", "Tres deseos", ["Elige a alguien y pídele tres cosas atrevidas.", "Esa persona escoge cuál te cumple ahora mismo."], { marcas: "contra", pena: ["Si no cumple", 4] }],
+  ["si103", "vaso", "Ombligo servido", ["Elige a alguien que quiera y que se acueste.", "Sirve un poquito de trago en su ombligo y tómatelo sin manos."]],
+  ["si104", "hielo", "Beso helado", ["Ponte un hielo en la boca.", "Besa a alguien que quiera hasta que el hielo desaparezca."]],
+  ["si105", "camiseta", "Sin afán", ["Elige a alguien que quiera.", "Quítale una prenda lo más lento que puedas: mínimo 30 segundos, mirándose a los ojos."], { pena: ["Si se ríen, cada uno", 2] }],
+  ["si106", "reloj", "El control remoto", ["Elige a alguien. Durante 1 minuto hace lo que tú le digas, paso a paso.", "Si dice «pausa», se acaba."], { marcas: "contra", pena: ["Si no quiere jugar", 2] }],
+  ["si107", "silla", "Puesto ocupado", ["Elige a alguien.", "Se sienta encima de ti, de frente, hasta tu próximo turno."], { dura: "una ronda", marcas: "contra", pena: ["Si no quiere", 3] }],
+  ["si108", "globo", "Fantasía a la carta", ["Elige a alguien y cuéntale al grupo la noche que tendrías con esa persona.", "Te califica del 1 al 10. Con 8 o más, te debe un beso."], { pena: ["Con menos de 8, tomas", 2] }],
+  ["si109", "beso", "Cadena de besos", (n, o) => [`Van en este orden: ${lista([...o, o[0]], ", ")}.`, "Cada uno le da un beso al siguiente, donde los dos quieran.", "No se puede repetir el lugar."], { min: 3, pena: ["Quien repita o no quiera", 2] }],
+  ["si110", "corazon", "Cama para dos", ["Acuéstate con alguien en el sofá o en el piso.", "Se quedan abrazados y juegan desde ahí."], { dura: "una ronda", pena: ["Quien se levante", 3] }],
+  ["no115", "dado", "Prenda o trago", ["Tira el dado.", "Si sale par, te quitas una prenda.", "Si sale impar, tomas 2 tragos."], { dado: 1 }],
+  ["no116", "mensaje", "Lo más caliente que escribiste", ["Busca el mensaje más atrevido que hayas mandado.", "Léelo en voz alta con sentimiento. No digas a quién se lo mandaste."], { pena: [SI_NO, 4] }],
+  ["no117", "libro", "Examen oral", ["El grupo te hace 3 preguntas sobre lo que te gusta en la cama.", "Responde con detalles. Nada de «no sé»."], { pena: ["Por cada una que calles", 2] }],
+  ["no118", "microfono", "Súbele el volumen", (n, o) => [`En este orden: ${lista(o)}.`, "Cada uno hace un gemido más fuerte que el anterior, sin reírse."], { min: 3, pena: ["Quien se ría o no lo haga", 2] }],
+  ["no119", "ojo", "¿De qué color?", ["Di de qué color es tu ropa interior.", "Si alguien no te cree, muestras solo el borde."], { pena: [SI_NO, 3] }],
+  ["no120", "camiseta", "Espalda al aire", ["Quítate la camiseta y quédate así."], { dura: "2 rondas", pena: [SI_NO, 4] }],
+  ["no121", "venda", "Manos misteriosas", (n) => [`Cierra los ojos. ${n > 3 ? "Tres personas te masajean" : "Los otros dos te masajean"} la espalda, 10 segundos cada uno.`, "Adivina de quién eran las manos."], { min: 3, pena: ["Por cada una que falles", 1] }],
+  ["no122", "nota", "Clase práctica", ["El grupo dice una posición.", "Muéstrala con ropa y un cojín durante 10 segundos."], { pena: [SI_NO, 4] }],
+  ["no123", "pregunta", "Pendiente en la cama", ["Di algo que nunca has hecho en la cama y te da curiosidad.", "Di también con quién del grupo no te molestaría probarlo."], { pena: [SI_NO, 4] }],
+  ["no124", "beso", "Entre dos", ["Las personas que tienes a cada lado te proponen un lugar para darte un beso.", "Tú dices sí o no a cada una."], { min: 3, pena: ["Por cada no", 1] }],
+  ["no125", "dedo", "Verde, amarillo, rojo", ["Elige a alguien que quiera acariciarte.", "Tú lo guías: verde, sigue; amarillo, más suave; rojo, se acaba.", "Traten de llegar a 30 segundos."], { pena: ["Si nadie quiere", 2] }],
+
+  /* Juegos para tomar: salen en todos los modos */
+  ["si111 no126", "tres", "Threeman", ["Tiren los dos dados por turnos. El primero que saque un 3 es el Threeman.", "Desde ahí, cada 3 lo hace tomar. Con 7 toma el de la izquierda; con 11, el de la derecha; con 9, todos.", "Con dobles repartes 1 trago. Se acaba tras dos vueltas."], { dados: 2, pena: ["Cada vez", 1] }],
+  ["si112 no127", "dado", "Siete, catorce, veintiuno", ["Pasen el celular. Cada uno tira el dado y lo suma a la cuenta de todos.", "Quien llegue justo a 7 o a 14 manda 1 trago.", "Pierde quien llegue a 21 o se pase."], { dado: 1, pena: ["Quien pierda", 3] }],
+  ["si113 no128", "globo", "¡Pum!", ["Cuenten en voz alta, un número cada uno.", "En los múltiplos de 7 y los que tengan un 7 se dice «pum»: 7, 14, 17, 21…", "Si alguien falla, vuelven a empezar. Paren al tercer fallo."], { pena: ["Quien falle", 1] }],
+  ["si114 no129", "campana", "Tingo, tingo, tango", ["Cierra los ojos y repite «tingo, tingo…» mientras los demás pasan un objeto.", "Cuando digas «¡tango!», pierde quien lo tenga. Háganlo tres veces."], { pena: ["Quien lo tenga", 1] }],
+  ["si115 no130", "moneda", "Moneda al vaso", ["Por turnos, reboten una moneda en la mesa para meterla en un vaso vacío.", "Si entra, mandas un trago. Si fallas, pasa al siguiente.", "Jueguen dos vueltas."], { pena: ["Cada moneda que entre", 1] }],
+  ["si116 no131", "pareja", "Piedra, papel o trago", ["Reta a alguien. Quien pierda toma y sale.", "Quien gane reta al siguiente, hasta que alguien gane tres seguidas."], { pena: ["Cada derrota", 1] }],
+  ["si117 no132", "ojo", "Medusa", ["Todos miran hacia abajo. A la cuenta de tres, cada uno mira a alguien.", "Si dos se miran a los ojos, gritan «¡medusa!» y toman.", "Háganlo cinco veces."], { pena: ["Cada uno de los dos", 1] }],
+  ["si118 no133", "voltear", "Vaso volteado", ["Reta a alguien. Los dos ponen un vaso de plástico vacío al borde de la mesa.", "Con un dedo, háganlo girar en el aire hasta que caiga boca abajo.", "Gana el primero que lo logre."], { pena: ["Quien pierda", 2] }],
+  ["si119 no134", "dado", "El mentiroso", ["Tira el dado y tapa la pantalla. Di qué salió: verdad o mentira.", "La persona de tu izquierda dice si te cree. Muestra el dado.", "Pasen el celular hasta dar la vuelta."], { dado: 1, pena: ["Quien se equivoque", 1] }],
+  ["si120 no135", "megafono", "Simón manda", ["Da 5 órdenes rápidas.", "Solo se obedecen las que empiecen con «Simón manda»."], { pena: ["Cada error", 1] }],
+  ["si121 no136", "camara", "Cine mudo", ["Alguien te dice una película al oído.", "Actúala sin hablar durante 45 segundos.", "Si la adivinan, reparte 3 tragos."], { pena: ["Si nadie la adivina, tomas", 2] }],
+  ["si122 no137", "no", "Ni sí ni no", ["Hazle preguntas rápidas a alguien durante 1 minuto.", "No puede decir «sí», «no» ni mover la cabeza."], { pena: ["Si cae. Si no, tomas tú", 2] }],
+
+  /* De grupo: se escriben para los que estén jugando, de 3 a 8 */
+  ["si123 no138", "pareja", "Equipos a la suerte", (n, o) => [`Equipo 1: ${lista(o.slice(0, Math.ceil(n / 2)))}. Equipo 2: ${lista(o.slice(Math.ceil(n / 2)))}.`, "Por turnos, cada equipo dice una marca de licor o cerveza.", "Pierde el que repita o tarde más de 3 segundos."], { min: 3, pena: ["Cada perdedor", 2] }],
+  ["si124 no139", "dedo", "Cuenten sin hablarse", (n) => [`Entre los ${n}, cuenten del 1 al ${n * 2} sin ponerse de acuerdo. Nadie dice dos números seguidos.`, "Si dos hablan a la vez, toman esos dos y vuelven a empezar.", "Tienen 4 intentos."], { min: 3, pena: ["Cada uno", 1] }],
+  ["si125 no140", "vasos", "La ola", (n, o) => [`Este es el orden: ${lista(o, ", ")}.`, "Cada uno se para, toma un sorbo, grita su nombre y se sienta. Luego sigue el otro.", "Den dos vueltas, la segunda al revés."], { min: 3, pena: ["Quien rompa la ola", 2] }],
+  ["si126 no141", "dedo", "Que no se repita", (n) => [`A la cuenta de tres, todos muestran de 1 a ${n} dedos.`, "Toman los que muestren el mismo número que otra persona.", "Háganlo tres veces."], { min: 3, pena: ["Cada uno", 1] }],
+  ["si127 no142", "ojo", "El asesino", (n, o) => [`Todos cierran los ojos y ${o[0]} le toca el hombro a alguien: es el asesino.`, "Abran los ojos. El asesino mata con un guiño. Quien muera, toma y sale.", `${n > 5 ? "Tienen dos intentos" : "Tienen un intento"} para acusarlo. Si lo pillan, toma 3.`], { min: 4, pena: ["Cada muerto", 1] }],
+  ["si128 no143", "pareja", "No te rías", (n, o) => [parejas(n, o), "Cada pareja se mira a los ojos, muy cerca y en silencio.", "Pierde la primera que se ría."], { min: 3, pena: ["Cada perdedor", 2] }],
+  ["si129 no144", "dedo", "Votación sin piedad", (n) => [`Pregunta algo como «¿quién se emborracha primero?». Los ${n} señalan a la vez.`, "Quien reciba más votos toma 1 trago por voto, máximo 4.", "Háganlo dos veces."], { min: 3 }],
+  ["si130 no145", "libro", "Cuento a pedazos", (n, o) => [`En este orden: ${lista(o, ", ")}.`, "Cada uno repite todo el cuento y le agrega una palabra.", `Aguanten ${n * 2} palabras.`], { min: 3, pena: ["Quien se equivoque", 2] }],
+  ["si131 no146", "limon", "Un limón, medio limón", (n, o) => [`Sus números: ${o.map((p, i) => `${p} ${i + 1}`).join(", ")}.`, "Empieza el 1: «Un limón, medio limón, tres limones, medio limón». Sigue el 3, que llama a otro.", "Háganlo rápido hasta el tercer fallo."], { min: 3, pena: ["Quien falle", 1] }],
+
+  /* Con baraja: salen si al empezar dijeron que tienen una */
+  ["si132 si133 no147 no148", "naipes", "Fuck you", (n) => [`Armen boca abajo una pirámide de ${piramide(n).pisos} pisos. Repartan ${piramide(n).mano} cartas a cada uno.`, "Destapen desde abajo. ¿Tienes el mismo número? Dile «fuck you» a alguien: esa persona toma los tragos del piso.", "Si también lo tiene, dice «recontra fuck you» y se los manda a otro."], { min: 3, piramide: 1 }],
+  ["si134 no149", "naipes", "Mayor o menor", ["Destapa una carta. Di si la siguiente será mayor o menor.", "Si aciertas tres seguidas, manda 3 tragos.", "Si fallas, tomas y le toca al de la izquierda. Den una vuelta."], { pena: ["Cada fallo", 1] }],
+  ["si135 no150", "naipes", "Carrera de caballos", ["Pongan los 4 ases en fila: son los caballos. Cada uno le apuesta 1 o 2 tragos a un palo.", "Destapen cartas: cada una hace avanzar al as de su palo.", "Gana el primero que avance 5. Quien le apostó reparte el doble; los demás toman su apuesta."], { min: 2 }],
+  ["si136 no151", "naipes", "El bus", ["Adivina cuatro cartas seguidas: ¿roja o negra?, ¿mayor o menor?, ¿entre las dos o por fuera?, ¿de qué palo?", "Si fallas, tomas y empiezas de nuevo.", "Te bajas del bus al acertar las cuatro o al cuarto fallo."], { pena: ["Cada fallo", 1] }],
+  ["si137 no152", "corona", "El juego del rey", (n) => [`Mezclen un rey y las cartas del as al ${n - 1}. Cada uno saca una y no la muestra.`, "El rey se muestra y ordena por número: «el 1 le hace un masaje al 2».", "Se destapan y cumplen. Jueguen dos veces."], { min: 3, pena: ["Quien no quiera", 3] }],
+  ["si138 no153", "naipes", "Carta en la frente", ["Cada uno se pone una carta en la frente sin mirarla.", "Viendo las de los demás, cada uno decide si se queda o se retira. Quien se retira toma 1.", "Destapen: de los que quedan, pierde la carta más baja."], { min: 2, pena: ["Quien pierda", 3] }],
 ];
 
 const CARTAS = {};
