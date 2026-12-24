@@ -795,11 +795,12 @@ $("btnMesa").onclick = () => {
 $("btnSiguiente").onclick = siguienteTurno;
 $("btnSonido").onclick = () => { estado.sonido = !estado.sonido; guardar(); pintarSonido(); pitar(660, 0.1); };
 $("btnVaciar").onclick = () => { estado.mesa = []; guardar(); pintarMesa(); };
-// Las tres borran los puntos: el primer toque pregunta y el segundo lo hace
+// Un solo toque: elimina la partida y arranca otra con los mismos jugadores
+$("btnReiniciar").onclick = () => { $("hojaPartida").close(); otraVez(); avisar("Partida nueva: todos en 0"); };
+// Estas dos vuelven al inicio: el primer toque pregunta y el segundo lo hace
 const DE_PARTIDA = {
-  btnReiniciar: ["Reiniciar partida", () => { otraVez(); avisar("Partida reiniciada"); }],
   btnAjustar: ["Cambiar jugadores o cartas", volverAlInicio],
-  btnNueva: ["Partida nueva", () => { estado.jugadores = []; $("mayor").checked = false; volverAlInicio(); }],
+  btnNueva: ["Borrar todo", () => { estado.jugadores = []; $("mayor").checked = false; volverAlInicio(); }],
 };
 function preguntar(cual) {
   for (const [id, [texto]] of Object.entries(DE_PARTIDA)) {

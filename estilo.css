@@ -311,3 +311,6 @@ dl { margin: 0; } dt { font-weight: 700; } dd { margin: 0 0 10px; }
 .minis { list-style: none; margin: 0; padding: 0; }
 .minis li { border-top: 2px dotted #c9a98f; }
 .minis button { width: 100%; padding: 6px 0; text-align: left; font: 900 1.35rem/1.1 var(--rotulo); letter-spacing: .025em; }
+
+#hojaPartida .principal { width: 100%; margin: 6px 0 8px; }
+@media (max-width: 350px) { .pie { padding-inline: 10px; } .pie button { padding: 0 4px; } }

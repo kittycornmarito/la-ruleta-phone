@@ -127,7 +127,7 @@
       <button type="button" data-hoja="hojaMesa">Mesa <span id="numMesa"></span></button>
       <button type="button" data-hoja="hojaPuntos">Puntos</button>
       <button type="button" data-hoja="hojaReglas">Reglas</button>
-      <button type="button" data-hoja="hojaPartida" id="btnPartida">Partida</button>
+      <button type="button" data-hoja="hojaPartida" id="btnPartida">Nueva partida</button>
     </nav>
   </div>
 
@@ -146,18 +146,16 @@
   </dialog>
 
   <dialog id="hojaPartida" aria-labelledby="t4">
-    <div class="hoja-cab"><h2 id="t4">Partida</h2><button type="button" class="cerrar">Cerrar</button></div>
-    <div class="opcion">
-      <button type="button" class="plano" id="btnReiniciar">Reiniciar partida</button>
-      <p>Los mismos jugadores, todos desde 0 puntos.</p>
-    </div>
+    <div class="hoja-cab"><h2 id="t4">Nueva partida</h2><button type="button" class="cerrar">Cerrar</button></div>
+    <button type="button" class="principal" id="btnReiniciar"><span>Eliminar y crear otra</span></button>
+    <p>Borra esta partida y empieza una nueva de una vez, con los mismos jugadores desde 0 puntos.</p>
     <div class="opcion">
       <button type="button" class="plano" id="btnAjustar">Cambiar jugadores o cartas</button>
       <p>Vuelve al inicio con los nombres puestos. Los puntos se borran.</p>
     </div>
     <div class="opcion">
-      <button type="button" class="plano" id="btnNueva">Partida nueva</button>
-      <p>Borra esta partida por completo, también los nombres.</p>
+      <button type="button" class="plano" id="btnNueva">Borrar todo</button>
+      <p>Borra la partida y también los nombres.</p>
     </div>
   </dialog>
 
