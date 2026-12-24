@@ -265,3 +265,11 @@ dl { margin: 0; } dt { font-weight: 700; } dd { margin: 0 0 10px; }
   .reto-letra { margin: 8px 0 2px; } .reto-categoria { margin-top: 12px; }
 }
 @media (prefers-reduced-motion: reduce) { *, ::before, ::after { animation: none !important; transition-duration: .01ms !important; } }
+
+/* Hoja Partida: cada opción con lo que hace debajo */
+.opcion + .opcion { border-top: 2px dotted #c9a98f; }
+.opcion { padding: 8px 0; }
+.opcion p { margin-top: 4px; }
+.opcion .plano { width: 100%; padding: 0; text-align: left; font: 900 1.5rem/1 var(--rotulo); letter-spacing: .025em; word-spacing: .12em; }
+.opcion .seguro { padding: 0 12px; border-radius: 4px; background: #a51d2d; color: var(--papel); text-decoration: none; }
+.pie button:disabled { opacity: .5; }

@@ -126,7 +126,7 @@ const valor = () => actual.categoria.nivel * (evento === "doble" ? 2 : 1);
 
 function actualizarRuleta() {
   document.querySelectorAll("[data-rueda]").forEach((b) => { b.disabled = girando || !actual || cambioUsado || (evento === "papa" && b.dataset.rueda !== "categoria"); });
-  $("btnGirar").disabled = girando;
+  $("btnGirar").disabled = $("btnPartida").disabled = girando;
   rotular("btnGirar", girando ? "Girando…" : actual ? "¡Ya!" : "Girar");
   $("ayuda").textContent = girando ? "" : !actual
     ? (jugador().fallos >= 2 && !evento ? "Llevas dos fallos: tendrás al menos 30 segundos." : "Desliza la rueda o toca Girar.")
@@ -599,7 +599,8 @@ window.addEventListener("pointerup", (e) => {
 });
 window.addEventListener("pointercancel", () => { toque = null; });
 document.querySelectorAll('[name="modo"]').forEach((r) => { r.onchange = pintarModo; });
-$("btnRevancha").onclick = () => { reiniciar(); estado.jugando = true; guardar(); nuevoTurno(); };
+const otraVez = () => { reiniciar(); estado.jugando = true; guardar(); nuevoTurno(); };
+$("btnRevancha").onclick = otraVez;
 $("btnCambiar").onclick = volverAlInicio;
 $("btnOtra").onclick = mostrarCarta;
 $("btnDado").onclick = tirarDado;
@@ -612,13 +613,28 @@ $("btnMesa").onclick = () => {
 $("btnSiguiente").onclick = siguienteTurno;
 $("btnSonido").onclick = () => { estado.sonido = !estado.sonido; guardar(); pintarSonido(); pitar(660, 0.1); };
 $("btnVaciar").onclick = () => { estado.mesa = []; guardar(); pintarMesa(); };
-$("btnTerminar").onclick = () => {
-  if (!confirm("¿Terminar la partida? Se borran los puntos y las cartas de la mesa.")) return;
-  $("hojaPuntos").close();
-  volverAlInicio();
+// Las tres borran los puntos: el primer toque pregunta y el segundo lo hace
+const DE_PARTIDA = {
+  btnReiniciar: ["Reiniciar partida", () => { otraVez(); avisar("Partida reiniciada"); }],
+  btnAjustar: ["Cambiar jugadores o cartas", volverAlInicio],
+  btnNueva: ["Partida nueva", () => { estado.jugadores = []; $("mayor").checked = false; volverAlInicio(); }],
 };
+function preguntar(cual) {
+  for (const [id, [texto]] of Object.entries(DE_PARTIDA)) {
+    $(id).textContent = id === cual ? "¿Seguro? Toca otra vez" : texto;
+    $(id).classList.toggle("seguro", id === cual);
+  }
+}
+for (const [id, [, accion]] of Object.entries(DE_PARTIDA)) {
+  $(id).onclick = () => {
+    if (!$(id).classList.contains("seguro")) return preguntar(id);
+    $("hojaPartida").close();
+    accion();
+  };
+}
+
 document.querySelectorAll("[data-hoja]").forEach((b) => {
-  b.onclick = () => { pintarMesa(); pintarPuntos(); $(b.dataset.hoja).showModal(); };
+  b.onclick = () => { pintarMesa(); pintarPuntos(); preguntar(null); $(b.dataset.hoja).showModal(); };
 });
 document.querySelectorAll("dialog").forEach((d) => {
   d.querySelector(".cerrar").onclick = () => d.close();
