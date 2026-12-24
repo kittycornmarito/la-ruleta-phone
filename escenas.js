@@ -43,6 +43,7 @@ const GLOBITO = (x, y, texto, tam = 24, cola = -1) => `<g transform="translate($
 const AMORES = (...ps) => ps.map(([x, y, e]) => `<path class="r f" transform="translate(${x} ${y}) scale(${e})" d="M0 12Q-20-2-12-11-5-15 0-6 6-15 13-10 19-1 0 12z"/>`).join("");
 const GOTAS = (x, y) => `<path class="n f" d="M${x} ${y}l-7-8M${x + 9} ${y - 5}l-1-11M${x + 18} ${y}l7-7"/>`;
 const NUBE = (x, y, s = 1) => `<path class="p" transform="translate(${x} ${y}) scale(${s})" d="M-46 14q-14-14 4-22 2-20 24-14 14-14 28 2 22-4 22 14 18 6 6 20-40 8-84 0z"/>`;
+const MOVIL = (x, y, e, dentro) => `<g transform="translate(${x} ${y}) scale(${e})"><rect class="t" x="-30" y="-54" width="60" height="108" rx="9"/><rect class="p" x="-24" y="-42" width="48" height="84"/>${dentro}</g>`;
 const ARRIBA = [[-36, -86], [36, -86]];
 const PAREJA = (a, b, ca = "beso", cb = "beso", x = 0) => a(88 + x, ca, [-34, -22], [28, -20], { r: 7 }) + b(152 + x, cb, [-28, -20], [34, -22], { r: -7 });
 
@@ -276,6 +277,53 @@ const ESCENAS = {
   si136: () => '<path class="a s" d="M36 34q84-10 170 0 8 40 4 88-90 8-178 0-4-46 4-88z"/><path class="z" d="M48 48h40v32H48zM100 47h40v32h-40zM152 48h40v32h-40z"/><path class="t" d="M58 126q14-12 26 0-2 20-14 20t-12-20zM156 126q14-12 26 0-2 20-14 20t-12-20z"/>' + NAIPE(68, 100, -4, "trebol", 0.5) + NAIPE(104, 100, 3, "corazon", 0.5) + NAIPE(140, 100, -3, "pica", 0.5) + NAIPE(176, 100, 4, "rombo", 0.5) + `<g transform="translate(120 66) scale(.6)">${CARAS.mareado}</g>`,
   si137: () => V(120, "rey", [-40, -60], [40, -60]) + O("corona", 120, 52, 0.44) + NAIPE(38, 92, -12, "corazon", 1.05) + NAIPE(202, 92, 12, "pica", 1.05),
   si138: () => V(60, "duda") + NAIPE(60, 48, -4, "rombo", 0.62) + L(178, "risa") + NAIPE(178, 52, 5, "trebol", 0.62) + T(120, 50, 36, "?"),
+
+  /* Al rojo vivo y Sin censura: el dibujo solo muestra los objetos y las caras, nunca la acción */
+  si150: () => O("dado", 70, 92, 0.95, -8) + O("dado", 164, 84, 0.8, 14) + AMORES([118, 40, 0.8], [40, 40, 0.5], [206, 34, 0.6]) + GOTAS(110, 78),
+  si151: () => V(66, "picaro", undefined, [46, -48]) + L(180, "amor", [-52, -46]) + AMORES([121, 58, 0.8]),
+  si152: () => PAREJA(V, L) + O("reloj", 120, 34, 0.5) + AMORES([46, 38, 0.6], [196, 40, 0.6]),
+  si153: () => O("silla", 62, 98, 0.95) + V(158, "picaro", ...ARRIBA, { r: 6 }) + O("nota", 208, 44, 0.5, 8) + O("nota", 104, 36, 0.38, -10),
+  si154: () => L(82, "beso") + V(162, "amor", undefined, [34, -80]) + AMORES([118, 40, 0.6], [134, 24, 0.4]) + GOTAS(196, 48),
+  si155: () => PAREJA(V, B, "feliz", "amor") + O("camiseta", 34, 48, 0.5, -14) + O("camiseta", 208, 46, 0.5, 12),
+  si156: () => V(66, "picaro", undefined, [40, -70]) + L(184, "susto") + NUBE(126, 32, 0.85) + AMORES([124, 30, 0.7]),
+  si157: () => O("puerta", 120, 80, 1.3) + AMORES([120, 76, 0.7]) + L(38, "duda", undefined, undefined, { s: 0.7 }) + V(204, "picaro", undefined, undefined, { s: 0.72 }),
+  si158: () => V(84, "feliz", undefined, [44, -40]) + '<path class="p s" d="M112 122q60-10 116 0v22H112z"/>' + L(178, "rey", undefined, undefined, { y: 130, s: 0.72 }) + O("reloj", 206, 34, 0.42),
+  no165: () => V(120, "picaro", ...ARRIBA, { r: -5 }) + O("camiseta", 50, 60, 0.55, -16) + O("nota", 194, 44, 0.5, 8) + O("media", 196, 108, 0.42, 14),
+  no166: () => O("libro", 66, 92, 0.95, -4) + L(172, "picaro", [-46, -48]) + AMORES([64, 40, 0.7], [104, 32, 0.45]),
+  no167: () => O("fuego", 40, 90, 0.75) + O("fuego", 200, 90, 0.75) + V(120, "amor", ...ARRIBA) + T(120, 24, 30, "1, 2, 3"),
+  no168: () => V(92, "amor", [-26, -84], [26, -84]) + L(178, "beso", [-44, -44]) + O("reloj", 206, 36, 0.4),
+  no169: () => V(66, "duda", undefined, [30, -70]) + NUBE(162, 56, 1.35) + T(160, 54, 44, "?") + AMORES([112, 92, 0.4]),
+  no170: () => V(70, "grita", undefined, [44, -52]) + B(176, "susto") + O("microfono", 122, 74, 0.44, 24) + GOTAS(114, 40),
+  no171: () => TARJETA(56, 76, -10, true) + TARJETA(184, 76, 10, false) + L(120, "duda", ...ARRIBA) + T(120, 22, 30, "¿?"),
+  no172: () => V(104, "feliz") + O("labial", 190, 88, 0.8, 12) + [[88, 92], [118, 80], [110, 116]].map(([x, y]) => O("beso", x, y, 0.2, -8)).join("") + AMORES([44, 46, 0.6]),
+  no173: () => '<path class="p s" d="M52 20q68-10 136 0v118q-68 8-136 0z"/>' + V(120, "picaro", [-22, -30], [30, -84], { r: 5, s: 0.94, y: 140 }) + GOTAS(20, 60) + GOTAS(202, 60),
+  si159: () => L(76, "picaro", undefined, [38, -78]) + V(166, "picaro", [-38, -78]) + '<path class="p" d="M96 14h50v34H96z"/><path class="n f" d="M96 14l25 20 25-20"/>' + AMORES([121, 42, 0.5]),
+  si160: () => V(56, "amor", undefined, undefined, { s: 0.8 }) + B(120, "beso", undefined, undefined, { s: 0.84 }) + L(186, "amor", undefined, undefined, { s: 0.8 }) + AMORES([86, 34, 0.6], [154, 34, 0.6]),
+  si161: () => V(74, "amor") + L(176, "beso") + O("tachado", 126, 38, 0.5) + AMORES([38, 40, 0.5], [210, 44, 0.5]),
+  si162: () => V(74, "rey", undefined, [44, -64]) + O("corona", 74, 48, 0.42) + L(178, "amor", undefined, undefined, { s: 0.78 }),
+  si163: () => O("diente", 60, 84, 0.85, -8) + O("media", 122, 60, 0.55, 12) + V(188, "risa", [-20, -30], [20, -30]),
+  si164: () => V(74, "ciego", ...ARRIBA) + O("hielo", 154, 54, 0.6, -8) + O("fuego", 200, 100, 0.66),
+  si165: () => O("mensaje", 74, 84, 0.95, -8) + O("mensaje", 168, 84, 0.95, 8) + AMORES([121, 40, 0.8]),
+  no174: () => '<path class="r s" d="M20 146q-2-62 44-70 56-14 112 0 46 10 44 70z"/><path class="lp f" d="M44 110q30-10 60 0M130 122q30-10 60 0"/>' + V(88, "picaro", [-20, -34], [20, -34], { y: 116, s: 0.72 }) + L(152, "feliz", [-22, -34], [22, -34], { y: 116, s: 0.72 }) + '<path class="r" d="M18 98q50-14 102-4t102 4v50H18z"/>' + AMORES([120, 22, 0.6]),
+  no175: () => O("megafono", 56, 78, 0.8, -8) + V(132, "picaro", undefined, [36, -84]) + O("martillo", 200, 70, 0.6, 12) + AMORES([90, 34, 0.5]),
+  no176: () => O("hielo", 58, 88, 0.85, -8) + V(134, "picaro", [-40, -60]) + O("limon", 204, 92, 0.6, 10),
+  no177: () => O("telefono", 62, 84, 1, -8) + O("microfono", 118, 54, 0.42, 12) + L(182, "susto", [-30, -78], [30, -78]),
+  no178: () => V(66, "viejo", undefined, [40, -30]) + O("puerta", 124, 86, 0.8) + B(188, "picaro", undefined, [30, -92], { s: 0.92 }),
+  no179: () => O("dedo", 62, 92, 0.8, 12) + L(170, "amor") + '<path class="n f" d="M100 122q14-20 6-40t12-46M108 46l11-12 8 13"/>',
+  no180: () => O("reloj", 50, 56, 0.6, -6) + V(120, "picaro") + O("pregunta", 196, 66, 0.72, 8),
+
+  /* En el celular */
+  si139: () => '<path class="c3" d="M34 116q86-22 172 0-4 28-86 28t-86-28z"/>' + O("botella", 120, 100, 0.85, 74) + V(40, "susto", undefined, undefined, { s: 0.6, y: 92 }) + L(200, "risa", undefined, undefined, { s: 0.6, y: 92 }),
+  si140: () => MOVIL(120, 82, 1.1, '<circle class="r" cx="-12" cy="-18" r="9"/><circle class="a" cx="13" cy="2" r="9"/><circle class="z" cx="-9" cy="24" r="9"/>') + O("dedo", 46, 84, 0.7, 72) + O("dedo", 194, 100, 0.7, -72),
+  si141: () => '<path class="v s" d="M22 78q4-34 44-34 8-20 26-10 6 8 4 12h92q34 4 32 34l-14 10H40z"/><path class="v" d="M30 124q90 14 188-2l-2 18q-90 12-180 0z"/><path class="p" d="M44 88l10 18 10-18zM72 88l10 18 10-18zM100 88l10 18 10-18zM128 88l10 18 10-18zM156 88l10 18 10-18zM184 88l10 18 10-18z"/><circle class="p" cx="82" cy="46" r="8"/><circle class="t q" cx="84" cy="47" r="3"/>',
+  si142: () => MOVIL(78, 82, 1.15, '<path class="v" d="M-22-36h44v72h-44z"/>' + T(0, 0, 24, "¡Ya!")) + V(174, "susto", [-48, -58]) + GOTAS(128, 44),
+  si143: () => '<path class="n b" d="M62 96q58 10 116 0"/><path class="r" d="M112 94h16v26l-8-7-8 7z"/>' + V(46, "bravo", undefined, [28, -48], { r: -9 }) + L(194, "bravo", [-28, -48], undefined, { r: 9 }),
+  si144: () => '<path class="r" d="M22 34h40v40H22z"/><path class="z" d="M66 34h40v40H66z"/><path class="v" d="M22 78h40v40H22z"/><path class="a" d="M66 78h40v40H66z"/>' + V(174, "mareado", [-36, -80]) + T(174, 24, 28, "?"),
+  si145: () => O("reloj", 74, 80, 1.1) + T(178, 36, 40, "10") + L(178, "duda", undefined, undefined, { s: 0.9 }),
+  si146: () => V(44, "feliz", undefined, undefined, { s: 0.78 }) + L(120, "picaro", undefined, undefined, { s: 0.86 }) + V(198, "feliz", undefined, undefined, { s: 0.78 }) + '<path class="t" d="M90 98q30-9 60 0l-3 14q-13 6-24-6h-6q-11 12-24 6z"/><path class="p q" d="M100 103q7-5 13 1-7 5-13-1zM127 104q6-6 13-1-6 6-13 1z"/>' + GLOBITO(120, 26, "¿Quién?", 19),
+  si147: () => V(120, "duda", [-34, -92], [34, -92]) + '<path class="t" d="M76 36h88v40H76z"/><path class="p" d="M82 41h76v30H82z"/>' + T(120, 57, 22, "Pirata") + GOTAS(28, 60) + GOTAS(196, 60),
+  si148: () => NAIPE(70, 84, -8, "corazon", 1.35) + REVES(164, 84, 8, 1.35) + '<path class="lv" d="M117 72V44M107 54l10-12 10 12"/><path class="lr" d="M117 96v28M107 114l10 12 10-12"/>',
+  si149: () => '<path class="r s" d="M34 28q84-12 166 0v110q-84 8-166 0z"/><path class="p" d="M48 54h42v52H48zM96 54h42v52H96zM144 54h42v52h-42z"/><path class="n b" d="M202 96h14V52"/><circle class="a" cx="216" cy="46" r="10"/>' + O("limon", 69, 80, 0.32) + O("limon", 117, 80, 0.32) + O("corona", 165, 80, 0.32),
 };
 
 /* ---------- Fondos, uno por tipo: el lugar donde pasa la carta ---------- */
@@ -295,6 +343,9 @@ const FONDOS = {
   peligro: '<path class="c3" d="M-10 4h260v26H-10z"/><path class="c4" d="M-6 30L20 4h22L16 30zM46 30L72 4h22L68 30zM98 30l26-26h22l-26 26zM150 30l26-26h22l-26 26zM202 30l26-26h22v0l-26 26z"/><path class="c2" d="M-10 58l24 12 20-16 26 14 22-12 28 14 26-14 24 12 28-12 22 14 24-14 16 10v92H-10z"/>' + MESA,
   juego: '<path class="c3" d="M30-6q40 22 86 2 50 24 134-2v30q-60 20-128 6T-10 30V0z"/><path class="c2" d="M20 52q12-10 22 2-2 16-14 14-12-4-8-16zM196 58q14-8 22 4-2 16-16 12-10-4-6-16zM108 48l14-6 8 14-14 8zM62 88l16-4 4 14-15 5zM166 92l12-8 10 12-12 8z"/>' + MESA,
   grupo: '<path class="c3" d="M120 150L-10 60V20zM120 150L30-10h44zM120 150L104-10h34zM120 150L170-10h44zM120 150L250 20v44z"/>' + MESA,
+  brasa: '<path class="c2" d="M-10-10h260v170H-10z"/><path class="c1" d="M120-6q92 6 104 74 2 74-104 80Q14 142 16 68 28 0 120-6z"/><path class="c3" d="M26 30q-14-10-8-18 6-4 9 3 4-7 9-3 6 8-10 18zM216 118q-14-10-8-18 6-4 9 3 4-7 9-3 6 8-10 18zM212 34q-11-8-6-14 5-3 7 2 3-5 7-2 5 6-8 14z"/>' + MESA,
+  infierno: '<path class="c2" d="M-10-10h56q10 80-12 150h-44zM250-10h-56q-10 80 12 150h44z"/><path class="c3 v7" d="M8-8q10 70-4 130M28-8q8 60-8 130M232-8q-10 70 4 130M212-8q-8 60 8 130"/><path class="c3" d="M120 10q44 0 46 40-2 40-46 42-44-2-46-42 2-40 46-40z"/>' + MESA,
+  celular: '<path class="c3" d="M16 10h34v34H16zM62 6h34v34H62zM108 10h34v34h-34zM154 6h34v34h-34zM200 10h34v34h-34zM16 56h34v34H16zM62 52h34v34H62zM108 56h34v34h-34zM154 52h34v34h-34zM200 56h34v34h-34z"/>' + MESA,
   baraja: '<path class="c2" d="M-10-10h260v170H-10z"/><path class="c1" d="M8 8q112-10 224 0 8 60 0 118-112 10-224 0-8-60 0-118z"/><path class="c3" d="M24 34q-14-10-8-18 6-4 9 3 4-7 9-3 6 8-10 18zM214 16q14 10 8 18-6 4-9-3-4 7-9 3-6-8 10-18z"/>' + MESA,
 };
 

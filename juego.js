@@ -476,7 +476,8 @@ function crearCarta({ mazo, tipo, n, orden = [] }) {
   if (datos.length) cuerpo.append(crear("p", datos.join(" · "), "marcas"));
   el.append(crear("p", t.nombre, "tipo"), cuadro, cuerpo);
   // Las de besos y prendas sin castigo escrito también se pueden rechazar
-  const pena = c.pena || (["siosi", "besitos", "candela"].includes(tipo) && ["Si alguien no quiere", "Cambien la carta"]);
+  const libre = NEGARSE_GRATIS.includes(tipo);
+  const pena = libre && (!c.pena || /quier/.test(c.pena[0])) ? ["Si alguien no quiere, nadie toma", "Cambien la carta"] : c.pena;
   if (pena) el.append(pintarPena(pena));
   return el;
 }
@@ -508,12 +509,13 @@ function mostrarCarta() {
   // Se resalta el dado si la carta lo pide; la mesa solo aparece si la carta sigue activa
   clearInterval(dadoT);
   $("btnDado").disabled = false;
-  $("btnOtra").textContent = estado.solo ? "Ver la lista" : "Cambiar carta";
-  $("btnDado").hidden = !!c.piramide;
+  $("btnOtra").textContent = estado.solo ? "Ver la lista" : NEGARSE_GRATIS.includes(cartaActual.tipo) ? "Paso, otra carta" : "Cambiar carta";
+  $("btnDado").hidden = !!c.piramide || !!c.app;
+  $("btnJugar").hidden = !c.app;
   $("btnPiramide").hidden = !c.piramide;
   if (c.piramide) armarPiramide();
   $("btnDado").textContent = c.dados ? "Tirar los 2 dados" : MODOS[estado.modo].caras > 6 ? "Tirar dado de 8" : "Tirar dado";
-  $("btnDado").classList.toggle("pide", !!c.dado || !!c.dados || /dado/.test(c.pena?.[1]));
+  $("btnDado").classList.toggle("pide", !!c.dado || !!c.dados || (/dado/.test(c.pena?.[1]) && !(NEGARSE_GRATIS.includes(cartaActual.tipo) && /quier/.test(c.pena[0]))));
   $("btnMesa").hidden = !(c.mesa ?? (cartaActual.tipo === "regla" || c.dura || c.marcas?.includes("guarda")));
   $("btnMesa").textContent = "Dejar en la mesa";
   $("btnMesa").disabled = false;
@@ -531,8 +533,8 @@ function siguienteTurno() {
   estado.turno++;
   guardar();
   nuevoTurno();
-  // En difícil se toma más, así que el agua llega más seguido
-  const cada = estado.modo === "dificil" ? Math.max(5, estado.jugadores.length) : Math.max(8, estado.jugadores.length * 2);
+  // En los modos fuertes se toma más, así que el agua llega más seguido
+  const cada = MODOS[estado.modo].agua ? Math.max(5, estado.jugadores.length) : Math.max(8, estado.jugadores.length * 2);
   if (estado.turno % cada === 0) avisar("Ronda de agua para todos");
 }
 
@@ -776,6 +778,12 @@ document.querySelector("#inicio .letrero").onclick = () => {
   avisar(estado.secreto ? "Menú secreto abierto" : "Menú secreto escondido");
 };
 $("btnDado").onclick = tirarDado;
+$("hojaJuego").addEventListener("close", () => {
+  if ($("hojaJuego").open) return; // el aviso puede llegar tarde, con otro juego ya abierto
+  apagar();
+  $("tablero").replaceChildren();
+});
+$("btnJugar").onclick = () => { const c = CARTAS[cartaActual.mazo + cartaActual.n]; abrirApp(c.app, c.titulo, cartaActual.orden); };
 $("btnPiramide").onclick = () => $("hojaPiramide").showModal();
 $("menosPisos").onclick = () => { torre.pisos--; pintarPiramide(); };
 $("masPisos").onclick = () => { torre.pisos++; pintarPiramide(); };

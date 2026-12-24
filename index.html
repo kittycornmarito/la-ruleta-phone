@@ -41,10 +41,12 @@
         </fieldset>
         <fieldset>
           <legend>¿Qué cartas?</legend>
-          <div class="elegir">
+          <div class="elegir varios">
             <label><input type="radio" name="modo" value="suave"><span>Suave</span></label>
             <label><input type="radio" name="modo" value="completo"><span>Completo</span></label>
             <label><input type="radio" name="modo" value="dificil"><span>Difícil</span></label>
+            <label><input type="radio" name="modo" value="caliente"><span>Caliente</span></label>
+            <label><input type="radio" name="modo" value="muycaliente"><span>Muy caliente</span></label>
           </div>
           <p class="nota" id="notaModo"></p>
         </fieldset>
@@ -108,6 +110,7 @@
       </div>
       <div class="acciones">
         <button id="btnDado" type="button">Tirar dado</button>
+        <button id="btnJugar" class="pide" type="button">Jugar en el celular</button>
         <button id="btnPiramide" class="pide" type="button">Abrir la pirámide</button>
         <button id="btnMesa" type="button">Dejar en la mesa</button>
         <button id="btnOtra" type="button">Cambiar carta</button>
@@ -164,6 +167,11 @@
     <div id="listaMini"></div>
   </dialog>
 
+  <dialog id="hojaJuego" aria-labelledby="t7">
+    <div class="hoja-cab"><h2 id="t7"></h2><button type="button" class="cerrar">Cerrar</button></div>
+    <div id="tablero"></div>
+  </dialog>
+
   <dialog id="hojaPiramide" aria-labelledby="t5">
     <div class="hoja-cab"><h2 id="t5">Fuck you</h2><button type="button" class="cerrar">Cerrar</button></div>
     <div id="armado"><div class="pisos"><button type="button" id="menosPisos" aria-label="Quitar un piso">−</button><b id="numPisos"></b><button type="button" id="masPisos" aria-label="Agregar un piso">+</button></div>
@@ -202,8 +210,12 @@
       <dt>Suave</dt><dd>1 o 2 palabras. Sin besos ni prendas.</dd>
       <dt>Completo</dt><dd>2 o 3 palabras. Con besos y prendas.</dd>
       <dt>Difícil</dt><dd>3 o 4 palabras en 20 o 30 segundos, dado de 8 caras, y se suman las cartas «Candela» y «Zona de peligro».</dd>
+      <dt>Caliente</dt><dd>Las palabras y el tiempo de Completo, con «Candela» y «Al rojo vivo».</dd>
+      <dt>Muy caliente</dt><dd>Difícil y Caliente juntos, y además «Sin censura».</dd>
     </dl>
-    <h3>Las cartas</h3>
+    <h3>Cartas calientes</h3>
+    <p>Nada es obligatorio. Cualquiera puede decir que no, antes o en la mitad, sin dar explicaciones y sin tomar: se cambia la carta y ya. Solo participa quien diga que sí. Si alguien está muy tomado, no juega estas cartas.</p>
+        <h3>Las cartas</h3>
     <p>Haz los pasos en orden. Abajo dice cuánto se toma y quién. Cada vasito es un trago, y un trago es un sorbo, no la copa entera. Si hay un dado, tíralo y toma lo que salga.</p>
     <dl>
       <dt>Contra otro</dt><dd>Eliges a quién le toca.</dd>
@@ -219,7 +231,7 @@
     <h3>Si quieren cambiarlo</h3>
     <p>Zapatos y medias pueden no contar como prenda para quitar, pero sí para tomar. Las cartas que no se cumplen pueden volver al mazo.</p>
     <h3>Para que salga bien</h3>
-    <p>Nadie está obligado a nada: cambia la carta o pasa al siguiente turno. Eso vale también para las cartas más calientes: si alguien no quiere, no se hace. Se juega igual con bebidas sin alcohol. Si tomas, no manejes.</p>
+    <p>Nadie está obligado a nada: cambia la carta o pasa al siguiente turno. Se juega igual con bebidas sin alcohol. Si tomas, no manejes.</p>
   </dialog>
 
   <div class="aviso" id="aviso" role="status"></div>
@@ -229,6 +241,7 @@
   <script src="dibujos.js"></script>
   <script src="escenas.js"></script>
   <script src="logica.js"></script>
+  <script src="minijuegos.js"></script>
   <script src="juego.js"></script>
 </body>
 </html>

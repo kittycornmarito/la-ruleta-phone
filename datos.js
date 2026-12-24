@@ -88,6 +88,7 @@ const FAMILIAS = [
 
 const TIEMPOS = [10, 20, 30, 45, 60];
 
+// extra = tipos de carta que solo salen en ese modo, con su probabilidad. agua = ronda de agua más seguido
 // Modos. palabras = cuántas hay que decir según el nivel; minimo y tope = segundos; caras = del dado
 const MODOS = {
   suave: { palabras: { 1: 2, 2: 2, 3: 1 }, minimo: { 1: 10, 2: 20, 3: 30 }, tope: 60, caras: 3,
@@ -95,29 +96,40 @@ const MODOS = {
   completo: { palabras: { 1: 3, 2: 2, 3: 2 }, minimo: { 1: 10, 2: 20, 3: 30 }, tope: 60, caras: 6,
     nota: "2 o 3 palabras por turno. Con besos y prendas. El dado llega hasta 6." },
   dificil: { palabras: { 1: 4, 2: 3, 3: 3 }, minimo: { 1: 20, 2: 20, 3: 20 }, tope: 30, caras: 8,
-    nota: "3 o 4 palabras por turno, en 20 o 30 segundos. El dado es de 8 caras y salen las cartas más calientes y peligrosas." },
+    nota: "3 o 4 palabras por turno, en 20 o 30 segundos. El dado es de 8 caras y salen cartas calientes y peligrosas.",
+    extra: { candela: 55, peligro: 45 }, agua: true },
+  caliente: { palabras: { 1: 3, 2: 2, 3: 2 }, minimo: { 1: 10, 2: 20, 3: 30 }, tope: 60, caras: 6,
+    nota: "Como Completo, pero la mayoría de las cartas son para subir la temperatura. Decir que no es gratis: se cambia la carta y nadie toma.",
+    extra: { candela: 90, brasa: 110 }, agua: true },
+  muycaliente: { palabras: { 1: 4, 2: 3, 3: 3 }, minimo: { 1: 20, 2: 20, 3: 20 }, tope: 30, caras: 8,
+    nota: "Difícil y Caliente juntos, más las cartas «Sin censura». Decir que no es gratis: se cambia la carta y nadie toma.",
+    extra: { candela: 70, brasa: 90, infierno: 100, peligro: 50 }, agua: true },
 };
 
 // Cartas: [tipo, primera, última] según su número en cartas.js.
 // "pesos" = probabilidad de cada tipo. "suaves" = cartas sin besos, prendas ni tragos fuertes.
-const SOLO_DIFICIL = ["candela", "peligro"]; // tipos que no salen en los otros modos
-const MINIJUEGOS = ["juego", "grupo", "baraja"]; // los que salen en «Solo minijuegos»
+const EXTRAS = ["candela", "peligro", "brasa", "infierno"]; // solo salen en los modos que los traen en "extra"
+// En estas cartas nadie toma por decir que no: se cambian y ya
+const NEGARSE_GRATIS = ["siosi", "besitos", "candela", "brasa", "infierno"];
+const MINIJUEGOS = ["celular", "juego", "grupo", "baraja"]; // los que salen en «Solo minijuegos»
 const rango = (a, b) => Array.from({ length: b - a + 1 }, (_, i) => a + i);
 const MAZOS = {
   si: {
     tipos: [["jueguito",1,16],["suerte",17,19],["regla",20,32],["suerte",33,39],["regla",40,40],
       ["suerte",41,47],["cagaste",48,56],["siosi",57,61],["besitos",62,69],["buencamino",70,74],
       ["publicidad",75,75],["buencamino",76,81],["candela",82,93],["peligro",94,101],
-      ["candela",102,110],["juego",111,122],["grupo",123,131],["baraja",132,138]],
-    pesos: { suerte: 32, buencamino: 23, jueguito: 20, regla: 12, besitos: 5, cagaste: 4, siosi: 3, publicidad: 1, candela: 60, peligro: 40, juego: 30, grupo: 20, baraja: 20 },
+      ["candela",102,110],["juego",111,122],["grupo",123,131],["baraja",132,138],
+      ["celular",139,149],["brasa",150,158],["infierno",159,165]],
+    pesos: { suerte: 32, buencamino: 23, jueguito: 20, regla: 12, besitos: 5, cagaste: 4, siosi: 3, publicidad: 1, celular: 30, juego: 30, grupo: 20, baraja: 20 },
     suaves: [1,3,4,5,7,8,9,10,11,12,18,19,20,21,22,23,24,25,27,28,30,31,32,36,37,38,39,40,
-      42,43,44,45,46,47,48,49,50,53,54,55,56,58,70,72,73,75, ...rango(111, 138)],
+      42,43,44,45,46,47,48,49,50,53,54,55,56,58,70,72,73,75, ...rango(111, 149)],
   },
   no: {
     tipos: [["jueguito",1,18],["regla",19,19],["reto",20,41],["cagaste",42,53],["siosi",54,66],
       ["besitos",67,77],["mala",78,92],["candela",93,102],["peligro",103,114],
-      ["candela",115,125],["juego",126,137],["grupo",138,146],["baraja",147,153]],
-    pesos: { reto: 32, jueguito: 24, siosi: 11, besitos: 11, cagaste: 10, mala: 10, regla: 2, candela: 50, peligro: 50, juego: 30, grupo: 20, baraja: 20 },
-    suaves: [7,14,16,18,20,21,27,29,30,33,39,40,41,42,43,44,57,78,82, ...rango(126, 153)],
+      ["candela",115,125],["juego",126,137],["grupo",138,146],["baraja",147,153],
+      ["celular",154,164],["brasa",165,173],["infierno",174,180]],
+    pesos: { reto: 32, jueguito: 24, siosi: 11, besitos: 11, cagaste: 10, mala: 10, regla: 2, celular: 30, juego: 30, grupo: 20, baraja: 20 },
+    suaves: [7,14,16,18,20,21,27,29,30,33,39,40,41,42,43,44,57,78,82, ...rango(126, 164)],
   },
 };
