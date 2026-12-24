@@ -105,12 +105,15 @@ legend { padding: 0; font-size: 1.55rem; margin-bottom: 8px; }
 .ayuda { min-height: 1.4em; margin: 8px 0 10px; }
 
 /* Reto */
+/* El reto ocupa justo la pantalla visible: los botones siempre quedan abajo y lo que se encoge es la letra */
+#reto { position: fixed; inset: 0; max-width: 460px; margin: 0 auto; padding-bottom: calc(14px + env(safe-area-inset-bottom)); }
+.reto-arriba { flex: 1; min-height: 0; overflow-y: auto; margin-bottom: 10px; }
 .reto-quien { font-size: 1.6rem; padding-right: 52px; }
 .reto-categoria { font: 900 clamp(2.4rem, 12vw, 3.5rem)/.95 var(--rotulo); margin-top: 22px; text-wrap: balance; }
 .reto-letra { font: 900 clamp(8rem, 32vh, 17rem)/.82 var(--rotulo); margin: 18px 0 6px; }
 .reto-modo { font-size: 1.15rem; max-width: 22em; }
 .papa .reto-categoria { font-size: clamp(3.4rem, 18vw, 5.4rem); margin-block: 40px 18px; }
-.mecha { height: 14px; margin-top: auto; background: var(--sombra); }
+.mecha { flex: none; height: 14px; background: var(--sombra); }
 .mecha i { display: block; height: 100%; background: currentColor; transform-origin: 0 50%; }
 .segundos { font: 900 3.4rem/1 var(--rotulo); margin: 8px 0 14px; font-variant-numeric: tabular-nums; }
 .segundos.frase { font-size: 2.1rem; }
@@ -119,6 +122,8 @@ legend { padding: 0; font-size: 1.55rem; margin-bottom: 8px; }
 .respuestas .si { background: #12613c; color: var(--papel); }
 .respuestas .no { background: var(--oscuro); color: var(--papel); }
 .respuestas .ancho { grid-column: 1 / -1; }
+.respuestas.muchas { grid-template-columns: repeat(3, 1fr); gap: 7px; }
+.respuestas.muchas button { min-height: 50px; padding: 4px; font-size: 1.15rem; }
 
 /* Carta */
 .carta-quien { font-size: 2.1rem; padding-right: 52px; min-height: 1.1em; }
@@ -255,6 +260,8 @@ dl { margin: 0; } dt { font-weight: 700; } dd { margin: 0 0 10px; }
   .etiqueta button { min-height: 62px; padding: 5px; }
   .ayuda { margin: 4px 0; }
   .principal { min-height: 54px; } .principal span { padding: 8px 0; }
+  .segundos { font-size: 2.6rem; margin: 5px 0 8px; } .segundos.frase { font-size: 1.7rem; }
+  .respuestas button { min-height: 54px; }
   .reto-letra { margin: 8px 0 2px; } .reto-categoria { margin-top: 12px; }
 }
 @media (prefers-reduced-motion: reduce) { *, ::before, ::after { animation: none !important; transition-duration: .01ms !important; } }

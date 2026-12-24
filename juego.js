@@ -238,7 +238,17 @@ function frase(texto) {
   $("segundos").hidden = false;
   $("segundos").className = "segundos frase";
   $("segundos").textContent = texto;
+  ajustarLetra();
 }
+
+// Encoge la letra gigante hasta que quepa todo encima de los botones
+function ajustarLetra() {
+  const letra = $("retoLetra"), arriba = $("retoArriba");
+  letra.style.fontSize = "";
+  const sobra = arriba.scrollHeight - arriba.clientHeight;
+  if (sobra > 0) letra.style.fontSize = `${Math.max(44, parseFloat(getComputedStyle(letra).fontSize) - (sobra + 2) / 0.82)}px`;
+}
+addEventListener("resize", () => { if (!$("reto").hidden) ajustarLetra(); });
 
 // opciones: [texto, acción, clase]
 function responder(opciones) {
@@ -248,6 +258,8 @@ function responder(opciones) {
     b.onclick = accion;
     return b;
   }));
+  $("respuestas").classList.toggle("muchas", opciones.length > 5);
+  ajustarLetra();
 }
 
 function empezarReto() {
@@ -260,7 +272,7 @@ function empezarReto() {
   ver("reto", "reto");
   if (papa) {
     $("retoQuien").textContent = `Empieza ${j.nombre}`;
-    $("retoModo").textContent = "Di una y pasa el celular. No se puede repetir.";
+    $("retoModo").textContent = "Di una y pasa el celular. No se puede repetir. Cuando explote, toca quién lo tenía.";
     responder([]);
     contar(20 + Math.random() * 25, () => {
       fase("urgente");
