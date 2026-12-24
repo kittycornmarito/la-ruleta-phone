@@ -12,6 +12,7 @@ function abrirApp(nombre, titulo, orden) {
   $("tablero").replaceChildren();
   if (!$("hojaJuego").open) $("hojaJuego").showModal();
   $("hojaJuego").scrollTop = 0;
+  encoger($("t7"), 20);
   APPS[nombre]($("tablero"), orden, () => abrirApp(nombre, titulo, orden));
 }
 
@@ -23,7 +24,7 @@ function amarillo(texto, fn) {
   b.onclick = fn;
   return b;
 }
-const rotulo = (boton, texto) => { boton.firstElementChild.textContent = texto; };
+const rotulo = (boton, texto) => { boton.firstElementChild.textContent = texto; encoger(boton.firstElementChild, 18); };
 // Dibujo de dibujos.js con su tinta
 function ficha(nombre) {
   const el = crear("div", null, "ficha");
@@ -44,7 +45,7 @@ function porTurnos(caja, orden, otra, ayuda, jugar) {
         li.append(crear("span", n.quien), crear("span", n.texto));
         tabla.append(li);
       });
-      caja.replaceChildren(aviso2(`${lista(malos)}: 2 tragos`), tabla, amarillo("Jugar otra vez", otra));
+      caja.replaceChildren(aviso2(`${malos.length === orden.length && orden.length > 2 ? "Empate, todos" : lista(malos)}: 2 tragos`), tabla, amarillo("Jugar otra vez", otra));
       return;
     }
     const quien = orden[notas.length];

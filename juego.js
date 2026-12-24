@@ -134,7 +134,14 @@ function actualizarRuleta() {
     ? (jugador().fallos >= 2 && !evento ? "Llevas dos fallos: tendrás al menos 30 segundos." : "Desliza la rueda o toca Girar.")
     : (evento === "papa" ? "La letra y el tiempo no cuentan. " : `Di ${plural(cuantas(), "palabra")}. Vale ${plural(valor())}. `) + (cambioUsado ? "" : evento === "papa" ? "Cambia la categoría si quieres." : "Puedes cambiar una.");
 }
-const rotular = (id, texto) => { $(id).firstElementChild.textContent = texto; };
+const rotular = (id, texto) => { $(id).firstElementChild.textContent = texto; encoger($(id).firstElementChild, 18); };
+// Achica la letra hasta que el texto quepa en una sola línea; si ni así cabe, usa dos
+function encoger(el, minimo) {
+  el.style.fontSize = ""; el.style.whiteSpace = "nowrap";
+  let t = parseFloat(getComputedStyle(el).fontSize);
+  while (el.scrollWidth > el.clientWidth && t > minimo) el.style.fontSize = `${--t}px`;
+  if (el.scrollWidth > el.clientWidth) el.style.whiteSpace = "";
+}
 
 async function girarTodo() {
   girando = true;
@@ -249,9 +256,12 @@ function frase(texto) {
 // Encoge la letra gigante hasta que quepa todo encima de los botones
 function ajustarLetra() {
   const letra = $("retoLetra"), arriba = $("retoArriba");
-  letra.style.fontSize = "";
+  const titulo = $("retoCategoria");
+  letra.style.fontSize = titulo.style.fontSize = "";
   const sobra = arriba.scrollHeight - arriba.clientHeight;
   if (sobra > 0) letra.style.fontSize = `${Math.max(44, parseFloat(getComputedStyle(letra).fontSize) - (sobra + 2) / 0.82)}px`;
+  // Si la letra ya no puede bajar más, se achica también la categoría
+  for (let t = parseFloat(getComputedStyle(titulo).fontSize); arriba.scrollHeight > arriba.clientHeight && t > 22;) titulo.style.fontSize = `${t -= 2}px`;
 }
 addEventListener("resize", () => { if (!$("reto").hidden) ajustarLetra(); });
 
@@ -282,7 +292,7 @@ function preguntarCuantas(n, accion, todas) {
   ajustarLetra();
 }
 const nombreY = (p, uno, varios) => p === TODOS() ? varios : `${p.nombre} ${uno}`;
-const textoDeuda = ([p, n]) => `${n === 1 ? "Faltó" : "Faltaron"} ${plural(n, "palabra")}: ${nombreY(p, "toma", "tomen")} ${plural(n, "trago")}.`;
+const textoDeuda = ([p, n]) => `${n === 1 ? "Faltó" : "Faltaron"} ${n}: ${nombreY(p, "toma", "tomen")} ${plural(n, "trago")}`;
 
 function empezarReto() {
   const { categoria, letra, tiempo } = actual;
@@ -519,13 +529,25 @@ function mostrarCarta() {
   $("btnMesa").hidden = !(c.mesa ?? (cartaActual.tipo === "regla" || c.dura || c.marcas?.includes("guarda")));
   $("btnMesa").textContent = "Dejar en la mesa";
   $("btnMesa").disabled = false;
-  // Si no cabe en la pantalla, el dibujo se achica y pasa al lado del título
-  const noCabe = () => document.documentElement.scrollHeight > innerHeight;
-  naipe.classList.remove("compacta", "mini");
-  naipe.classList.toggle("compacta", noCabe());
-  naipe.classList.toggle("mini", noCabe()); // y si ni así cabe, se va el dibujo
+  acomodarCarta();
   naipe.classList.remove("entra"); void naipe.offsetWidth; naipe.classList.add("entra");
 }
+
+// Si no cabe en la pantalla, el dibujo se achica y pasa al lado del título
+function acomodarCarta() {
+  if ($("carta").hidden) return;
+  const naipe = $("naipe"), noCabe = () => document.documentElement.scrollHeight > innerHeight;
+  encoger($("cartaQuien"), 20);
+  encoger($("btnSiguiente").firstElementChild, 18);
+  $("deuda").querySelectorAll("span").forEach((s) => encoger(s, 13));
+  naipe.classList.remove("compacta", "mini", "minima");
+  naipe.classList.toggle("compacta", noCabe());
+  naipe.classList.toggle("mini", noCabe()); // y si ni así cabe, se va el dibujo
+  naipe.classList.toggle("minima", noCabe());
+}
+// La barra del navegador aparece y desaparece, y las letras pueden cargar tarde: se vuelve a medir
+addEventListener("resize", acomodarCarta);
+document.fonts?.ready.then(acomodarCarta);
 
 function siguienteTurno() {
   const ganador = ganadorSiTermina();
@@ -571,6 +593,8 @@ function tirarDado() {
     clearInterval(dadoT);
     $("btnDado").disabled = false;
     vibrar(30);
+    // Sin dibujo no hay dónde poner el dado: el resultado sale en el botón
+    if ($("naipe").classList.contains("mini")) $("btnDado").textContent = `Salió ${valores.join(" y ")}`;
     if (dobles) avisar(leerThreeman(valores));
   }, 75);
 }
@@ -612,6 +636,7 @@ function pintarPiramide() {
 let avisoT;
 function avisar(texto) {
   $("aviso").textContent = texto;
+  encoger($("aviso"), 14);
   $("aviso").classList.add("ver");
   clearTimeout(avisoT);
   avisoT = setTimeout(() => $("aviso").classList.remove("ver"), 3500);

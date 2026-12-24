@@ -213,7 +213,6 @@ ol.pasos { list-style: none; counter-reset: paso; display: grid; gap: 7px; }
 #dado.dos { width: 150px; }
 .compacta #dado.dos { width: 112px; }
 .compacta #dado:not(.dos) { width: 60px; } .compacta #dado { top: 38px; left: 14px; right: auto; }
-.mini #dado { top: 4px; left: auto; right: 8px; width: 46px; } .mini #dado.dos { width: 88px; }
 .acciones { display: flex; justify-content: space-between; gap: 12px; margin-bottom: 8px; }
 .acciones button { padding: 4px 0; text-decoration: underline; text-underline-offset: 4px; }
 .acciones .pide { background: var(--papel); color: var(--oscuro); padding-inline: 14px; border-radius: 4px; text-decoration: none; }
@@ -352,3 +351,16 @@ dl { margin: 0; } dt { font-weight: 700; } dd { margin: 0 0 10px; }
 .rollos .ficha { padding: 14px 6px; border-radius: 6px; background: #fbf3e0; }
 .tres { display: grid; gap: 9px; } .tres b { display: grid; place-content: center; min-height: 62px; text-align: center; border-radius: 8px; background: #a51d2d; color: var(--papel); font: 900 2rem/1 var(--rotulo); }
 @media (max-height: 600px) { #tablero .grande { font-size: 1.6rem; } .cartica { height: 130px; } .cartica b { font-size: 3.2rem; } }
+
+/* El aviso ocupa solo el renglón de arriba (el del nombre), nunca la carta */
+.aviso { padding: calc(9px + env(safe-area-inset-top)) 12px 8px; pointer-events: none; box-shadow: 0 2px 0 var(--oscuro); }
+@media (max-height: 640px) { .aviso { padding-top: calc(4px + env(safe-area-inset-top)); padding-bottom: 4px; font-size: 1.25rem; } }
+.deuda { padding: 7px 12px; gap: 2px; } .deuda span { display: block; }
+.mini { padding: 1px 0 6px; } .minima { padding-bottom: 2px; } .mini .lamina { padding: 5px 7px; } .mini .lamina h2 { font-size: 1.45rem; }
+.mini #dado, .minima .tipo { display: none; }
+.hoja-cab { gap: 12px; } .hoja-cab h2 { flex: 1; min-width: 0; font-size: clamp(1.5rem, 7.4vw, 2rem); }
+#tablero .puntos { margin: 0; } #tablero .puntos li { font-size: 1.3rem; line-height: 1.3; }
+.ronda { width: min(100%, 41vh); } .ronda span { max-width: 40%; padding-inline: 5px; } .aguja-botella { inset: 36%; }
+@media (max-height: 540px) { .ruedas { width: min(100%, max(150px, calc(100dvh - var(--quita) - 24px))); } .dientes { row-gap: 22px; } }
+.ronda span { z-index: 1; }
+@media (max-height: 540px) { .boca { max-width: 290px; } }
