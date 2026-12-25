@@ -20,17 +20,16 @@
 
   <div class="app">
     <main id="inicio" class="vista">
-      <h1 class="letrero">La Ruleta</h1>
-      <form id="formInicio">
-        <!-- Escondido: aparece y desaparece al tocar 5 veces el título -->
-        <fieldset id="secreto" hidden>
-          <legend>Menú secreto</legend>
-          <div class="elegir">
-            <label><input type="radio" name="solo" value="0" checked><span>Juego completo</span></label>
-            <label><input type="radio" name="solo" value="1"><span>Solo minijuegos</span></label>
-          </div>
-          <button type="button" class="plano" id="btnLista">Escoger uno de la lista</button>
-        </fieldset>
+      <div id="portada">
+        <h1 class="letrero">La Ruleta</h1>
+        <button type="button" class="principal" id="irRuleta"><span>Jugar a la ruleta</span></button>
+        <p>Gira, di las palabras antes de que se acabe el tiempo y saca una carta. Con puntos.</p>
+        <button type="button" class="principal segundo" id="irMinis"><span>Solo minijuegos</span></button>
+        <p>Threeman, La botella, El cocodrilo y más. Sin ruleta ni puntos.</p>
+        <button type="button" class="plano" data-hoja="hojaReglas">Ver las reglas</button>
+      </div>
+      <form id="formInicio" hidden>
+        <div class="armar-cab"><button type="button" class="plano" id="btnAtras">Atrás</button><h1 id="tituloArmar"></h1></div>
         <fieldset>
           <legend>¿Quiénes juegan?</legend>
           <div class="fila">
@@ -38,27 +37,19 @@
             <button id="btnAgregar" type="button">Agregar</button>
           </div>
           <ul id="jugadores" class="jugadores"></ul>
+          <p class="nota" id="notaPicante">¿Alguien tiene pareja o no quiere cartas provocativas? Toca «Con picante» junto a su nombre y no le saldrán.</p>
         </fieldset>
-        <fieldset>
-          <legend>¿Qué cartas?</legend>
-          <div class="elegir varios">
-            <label><input type="radio" name="modo" value="suave"><span>Suave</span></label>
-            <label><input type="radio" name="modo" value="completo"><span>Completo</span></label>
-            <label><input type="radio" name="modo" value="dificil"><span>Difícil</span></label>
-            <label><input type="radio" name="modo" value="caliente"><span>Caliente</span></label>
-            <label><input type="radio" name="modo" value="muycaliente"><span>Muy caliente</span></label>
+        <fieldset class="de-ruleta">
+          <legend>¿Qué tan fuerte?</legend>
+          <div class="modos">
+            <label><input type="radio" name="modo" value="suave"><span><b>Suave</b>Sin besos ni prendas. Dado hasta 3.</span></label>
+            <label><input type="radio" name="modo" value="completo"><span><b>Completo</b>Con besos y prendas. Dado hasta 6.</span></label>
+            <label><input type="radio" name="modo" value="dificil"><span><b>Difícil</b>Más palabras, menos tiempo y dado de 8.</span></label>
+            <label><input type="radio" name="modo" value="caliente"><span><b>Caliente</b>Muchas cartas para subir la temperatura.</span></label>
+            <label><input type="radio" name="modo" value="muycaliente"><span><b>Muy caliente</b>Difícil y Caliente juntos, sin censura.</span></label>
           </div>
-          <p class="nota" id="notaModo"></p>
         </fieldset>
-        <fieldset>
-          <legend>¿Tienen una baraja a la mano?</legend>
-          <div class="elegir">
-            <label><input type="radio" name="baraja" value="1" required><span>Sí</span></label>
-            <label><input type="radio" name="baraja" value="0"><span>No</span></label>
-          </div>
-          <p class="nota">Con baraja salen más juegos, como «Fuck you» y «El bus».</p>
-        </fieldset>
-        <fieldset>
+        <fieldset class="de-ruleta">
           <legend>¿Hasta cuántos puntos?</legend>
           <div class="elegir">
             <label><input type="radio" name="meta" value="10"><span>10</span></label>
@@ -66,8 +57,19 @@
             <label><input type="radio" name="meta" value="0"><span>Sin límite</span></label>
           </div>
         </fieldset>
+        <fieldset>
+          <legend>¿Tienen baraja de cartas?</legend>
+          <div class="elegir">
+            <label><input type="radio" name="baraja" value="1"><span>Sí</span></label>
+            <label><input type="radio" name="baraja" value="0" checked><span>No</span></label>
+          </div>
+          <p class="nota">Con baraja salen más juegos, como «Fuck you» y «El bus».</p>
+        </fieldset>
         <label class="mayor"><input type="checkbox" id="mayor" required><span>Todos somos mayores de 18 y cualquiera puede decir que no a una carta.</span></label>
-        <button class="principal" type="submit"><span>Jugar</span></button>
+        <div class="empezar">
+          <button class="principal" type="submit" id="btnEmpezar"><span></span></button>
+          <button type="button" class="principal segundo" id="btnLista"><span>Escoger de la lista</span></button>
+        </div>
       </form>
     </main>
 
@@ -122,8 +124,8 @@
       <h1 class="letrero" id="ganador"></h1>
       <p class="premio" id="premio"></p>
       <ol id="podio" class="puntos"></ol>
-      <button class="principal" id="btnRevancha" type="button"><span>Revancha</span></button>
-      <button class="plano" id="btnCambiar" type="button">Cambiar jugadores</button>
+      <button class="principal" id="btnRevancha" type="button"><span>Nueva partida</span></button>
+      <button class="plano" id="btnCambiar" type="button">Cambiar jugadores o modo</button>
     </main>
 
     <nav class="pie" id="pie" hidden>
@@ -144,22 +146,21 @@
   <dialog id="hojaPuntos" aria-labelledby="t2">
     <div class="hoja-cab"><h2 id="t2">Puntos</h2><button type="button" class="cerrar">Cerrar</button></div>
     <ol id="listaPuntos" class="puntos"></ol>
+    <div id="picanteEnJuego">
+      <h3>Cartas picantes</h3>
+      <p>Toca para cambiarlo. A quien diga «Sin picante» no le salen cartas provocativas.</p>
+      <ul id="listaPicante" class="jugadores"></ul>
+    </div>
     <h3>Lo último que pasó</h3>
     <ul id="listaHistorial" class="historial"></ul>
   </dialog>
 
   <dialog id="hojaPartida" aria-labelledby="t4">
-    <div class="hoja-cab"><h2 id="t4">Nueva partida</h2><button type="button" class="cerrar">Cerrar</button></div>
-    <button type="button" class="principal" id="btnReiniciar"><span>Eliminar y crear otra</span></button>
-    <p>Borra esta partida y empieza una nueva de una vez, con los mismos jugadores desde 0 puntos.</p>
-    <div class="opcion">
-      <button type="button" class="plano" id="btnAjustar">Cambiar jugadores o cartas</button>
-      <p>Vuelve al inicio con los nombres puestos. Los puntos se borran.</p>
-    </div>
-    <div class="opcion">
-      <button type="button" class="plano" id="btnNueva">Borrar todo</button>
-      <p>Borra la partida y también los nombres.</p>
-    </div>
+    <div class="hoja-cab"><h2 id="t4">¿Empezar otra?</h2><button type="button" class="cerrar">Seguir jugando</button></div>
+    <button type="button" class="principal" id="btnReiniciar"><span>Nueva partida</span></button>
+    <p>Los mismos jugadores y el mismo modo, todos desde 0.</p>
+    <button type="button" class="principal segundo" id="btnAjustar"><span>Cambiar jugadores o modo</span></button>
+    <p>Vuelve al menú con los nombres puestos. Los puntos de esta partida se borran.</p>
   </dialog>
 
   <dialog id="hojaLista" aria-labelledby="t6">
@@ -214,6 +215,7 @@
       <dt>Muy caliente</dt><dd>Difícil y Caliente juntos, y además «Sin censura».</dd>
     </dl>
     <h3>Cartas calientes</h3>
+    <p>A quien esté marcado «Sin picante» no le salen cartas de besos, prendas, sexo, ex ni confesiones, y los demás no lo pueden escoger para ellas. La carta lo recuerda. Se marca en el menú de inicio o durante el juego, en «Puntos».</p>
     <p>Nada es obligatorio. Cualquiera puede decir que no, antes o en la mitad, sin dar explicaciones y sin tomar: se cambia la carta y ya. Solo participa quien diga que sí. Si alguien está muy tomado, no juega estas cartas.</p>
         <h3>Las cartas</h3>
     <p>Haz los pasos en orden. Abajo dice cuánto se toma y quién. Cada vasito es un trago, y un trago es un sorbo, no la copa entera. Si hay un dado, tíralo y toma lo que salga.</p>

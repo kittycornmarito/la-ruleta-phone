@@ -33,7 +33,7 @@ button:disabled { cursor: default; }
   flex: 1; display: flex; flex-direction: column;
   padding: calc(14px + env(safe-area-inset-top)) 18px 14px;
 }
-.sonido { position: fixed; z-index: 3; top: calc(8px + env(safe-area-inset-top)); right: max(8px, calc(50vw - 222px)); width: 48px; padding: 11px; }
+.sonido { position: absolute; z-index: 3; top: calc(8px + env(safe-area-inset-top)); right: max(8px, calc(50vw - 222px)); width: 48px; padding: 11px; }
 .sonido svg { display: block; fill: currentColor; }
 .sonido path + path { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
 .sonido .tacha, .sonido.mudo .ondas { display: none; }
@@ -67,9 +67,12 @@ legend { padding: 0; font-size: 1.55rem; margin-bottom: 8px; }
 .fila input::placeholder { color: #75565a; opacity: 1; }
 .fila button { padding: 0 16px; }
 .fila :focus-visible { outline-color: var(--oscuro); outline-offset: -4px; }
-.jugadores { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 0 20px; }
-.jugadores button { padding: 0; font: 900 1.6rem/1 var(--rotulo); color: var(--amarillo); }
-.jugadores button::after { content: "×"; font-family: Cabin, sans-serif; margin-left: 6px; color: var(--papel); }
+.jugadores { list-style: none; margin: 4px 0 0; padding: 0; }
+.jugadores li { display: flex; align-items: center; gap: 8px; min-height: 52px; border-bottom: 2px dotted rgb(255 243 220 / .35); }
+.jugadores li > span { flex: 1; min-width: 0; font: 900 1.5rem/1 var(--rotulo); overflow-wrap: anywhere; }
+.jugadores .picante { min-height: 40px; padding: 4px 11px; border-radius: 4px; border: 2px solid currentColor; font-size: .95rem; white-space: nowrap; }
+.jugadores .picante.no { background: var(--papel); color: #12613c; border-color: var(--papel); }
+.jugadores .quitar { width: 44px; font-size: 1.7rem; line-height: 1; }
 .elegir { display: flex; gap: 22px; }
 .elegir label { cursor: pointer; position: relative; min-height: 44px; display: flex; align-items: center; }
 .elegir input { position: absolute; opacity: 0; inset: 0; margin: 0; width: 100%; height: 100%; cursor: pointer; }
@@ -281,12 +284,6 @@ dl { margin: 0; } dt { font-weight: 700; } dd { margin: 0 0 10px; }
 }
 @media (prefers-reduced-motion: reduce) { *, ::before, ::after { animation: none !important; transition-duration: .01ms !important; } }
 
-/* Hoja Partida: cada opción con lo que hace debajo */
-.opcion + .opcion { border-top: 2px dotted #c9a98f; }
-.opcion { padding: 8px 0; }
-.opcion p { margin-top: 4px; }
-.opcion .plano { width: 100%; padding: 0; text-align: left; font: 900 1.5rem/1 var(--rotulo); letter-spacing: .025em; word-spacing: .12em; }
-.opcion .seguro { padding: 0 12px; border-radius: 4px; background: #a51d2d; color: var(--papel); text-decoration: none; }
 .pie button:disabled { opacity: .5; }
 
 /* Pirámide de «Fuck you» */
@@ -305,8 +302,6 @@ dl { margin: 0; } dt { font-weight: 700; } dd { margin: 0 0 10px; }
 .fuck { margin: 0 0 12px; padding: 0; list-style: none; display: grid; gap: 8px; } .fuck b { display: block; font: 900 1.25rem/1.15 var(--rotulo); color: #a51d2d; }
 @media (max-height: 700px) { .piramide i { width: 21px; height: 25px; } .piso { margin: 8px 0 6px; } }
 
-/* Menú secreto */
-#inicio .letrero { user-select: none; -webkit-user-select: none; touch-action: manipulation; }
 .minis { list-style: none; margin: 0; padding: 0; }
 .minis li { border-top: 2px dotted #c9a98f; }
 .minis button { width: 100%; padding: 6px 0; text-align: left; font: 900 1.35rem/1.1 var(--rotulo); letter-spacing: .025em; }
@@ -314,8 +309,6 @@ dl { margin: 0; } dt { font-weight: 700; } dd { margin: 0 0 10px; }
 #hojaPartida .principal { width: 100%; margin: 6px 0 8px; }
 @media (max-width: 350px) { .pie { padding-inline: 10px; } .pie button { padding: 0 4px; } }
 
-/* Cinco modos: pasan a la línea de abajo si no caben */
-.varios { flex-wrap: wrap; gap: 0 20px; }
 
 /* Minijuegos en la pantalla */
 #hojaJuego { min-height: min(86vh, 560px); padding-bottom: 14px; user-select: none; -webkit-user-select: none; }
@@ -364,3 +357,24 @@ dl { margin: 0; } dt { font-weight: 700; } dd { margin: 0 0 10px; }
 @media (max-height: 540px) { .ruedas { width: min(100%, max(150px, calc(100dvh - var(--quita) - 24px))); } .dientes { row-gap: 22px; } }
 .ronda span { z-index: 1; }
 @media (max-height: 540px) { .boca { max-width: 290px; } }
+
+/* Portada y menú para armar la partida */
+#portada { flex: 1; display: flex; flex-direction: column; }
+#portada .letrero { margin-bottom: auto; }
+#portada .principal, #hojaPartida .principal { margin: 14px 0 6px; }
+#portada .plano { margin-top: 12px; align-self: center; }
+.segundo { --boton: #fff3dc; --enboton: #2a0d12; } dialog .segundo { --boton: #2a0d12; --enboton: #fff3dc; }
+.armar-cab { display: flex; flex-direction: column; align-items: flex-start; } .armar-cab button { padding: 0; }
+.armar-cab h1 { font-size: 2.8rem; color: var(--amarillo); }
+#inicio .nota { margin-top: 8px; }
+.modos { display: grid; gap: 6px; }
+.modos label { position: relative; cursor: pointer; }
+.modos input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+.modos span { display: block; padding: 8px 12px; border-radius: 4px; border: 2px solid rgb(255 243 220 / .45); line-height: 1.25; }
+.modos b { display: block; font: 900 1.4rem/1.1 var(--rotulo); letter-spacing: .025em; }
+.modos :checked + span { background: var(--amarillo); border-color: var(--amarillo); color: var(--oscuro); }
+.modos :focus-visible + span { outline: 3px solid var(--texto); outline-offset: 3px; }
+.empezar { display: grid; gap: 10px; }
+#listaPicante li { border-color: #c9a98f; } #listaPicante .no { background: #12613c; color: var(--papel); border-color: #12613c; }
+@media (max-height: 640px) { #inicio .letrero { margin: 10px 0 auto; padding-right: 52px; font-size: 3.6rem; } }
+.minima .pasos, .minima .lamina .marcas { font-size: .88rem; line-height: 1.12; }

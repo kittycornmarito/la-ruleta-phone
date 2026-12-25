@@ -91,18 +91,13 @@ const TIEMPOS = [10, 20, 30, 45, 60];
 // extra = tipos de carta que solo salen en ese modo, con su probabilidad. agua = ronda de agua más seguido
 // Modos. palabras = cuántas hay que decir según el nivel; minimo y tope = segundos; caras = del dado
 const MODOS = {
-  suave: { palabras: { 1: 2, 2: 2, 3: 1 }, minimo: { 1: 10, 2: 20, 3: 30 }, tope: 60, caras: 3,
-    nota: "1 o 2 palabras por turno. Sin besos ni prendas. El dado llega hasta 3." },
-  completo: { palabras: { 1: 3, 2: 2, 3: 2 }, minimo: { 1: 10, 2: 20, 3: 30 }, tope: 60, caras: 6,
-    nota: "2 o 3 palabras por turno. Con besos y prendas. El dado llega hasta 6." },
+  suave: { palabras: { 1: 2, 2: 2, 3: 1 }, minimo: { 1: 10, 2: 20, 3: 30 }, tope: 60, caras: 3 },
+  completo: { palabras: { 1: 3, 2: 2, 3: 2 }, minimo: { 1: 10, 2: 20, 3: 30 }, tope: 60, caras: 6 },
   dificil: { palabras: { 1: 4, 2: 3, 3: 3 }, minimo: { 1: 20, 2: 20, 3: 20 }, tope: 30, caras: 8,
-    nota: "3 o 4 palabras por turno, en 20 o 30 segundos. El dado es de 8 caras y salen cartas calientes y peligrosas.",
     extra: { candela: 55, peligro: 45 }, agua: true },
   caliente: { palabras: { 1: 3, 2: 2, 3: 2 }, minimo: { 1: 10, 2: 20, 3: 30 }, tope: 60, caras: 6,
-    nota: "Como Completo, pero la mayoría de las cartas son para subir la temperatura. Decir que no es gratis: se cambia la carta y nadie toma.",
     extra: { candela: 90, brasa: 110 }, agua: true },
   muycaliente: { palabras: { 1: 4, 2: 3, 3: 3 }, minimo: { 1: 20, 2: 20, 3: 20 }, tope: 30, caras: 8,
-    nota: "Difícil y Caliente juntos, más las cartas «Sin censura». Decir que no es gratis: se cambia la carta y nadie toma.",
     extra: { candela: 70, brasa: 90, infierno: 100, peligro: 50 }, agua: true },
 };
 
@@ -132,4 +127,11 @@ const MAZOS = {
     pesos: { reto: 32, jueguito: 24, siosi: 11, besitos: 11, cagaste: 10, mala: 10, regla: 2, celular: 30, juego: 30, grupo: 20, baraja: 20 },
     suaves: [7,14,16,18,20,21,27,29,30,33,39,40,41,42,43,44,57,78,82, ...rango(126, 164)],
   },
+};
+
+// Lo que le puede salir a quien pidió «sin picante»: nada de besos, prendas, sexo, ex, crush ni confesiones.
+// Son las suaves menos las de ex, crush, amores y la penitencia que inventa el grupo, más las fuertes que solo son de tomar o aguantar
+const TRANQUILAS = {
+  si: [...MAZOS.si.suaves.filter((n) => n !== 70), 29, 51, 52, 95, 96, 97, 101],
+  no: [...MAZOS.no.suaves.filter((n) => ![7, 16, 18, 27, 82].includes(n)), 1, 19, 22, 23, 32, 45, 46, 48, 49, 50, 51, 52, 53, 83, 84, 92, 103, 104, 106, 107, 110, 111],
 };

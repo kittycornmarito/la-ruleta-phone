@@ -53,8 +53,8 @@ function piramide(n, pisos = PISOS[n]) {
 const pasosDe = (carta, orden) => (typeof carta.pasos === "function" ? carta.pasos(orden.length, orden) : carta.pasos);
 
 // Saca una carta sin repetir. `vistas` es la lista de números ya usados de ese mazo.
-// n: cuántos juegan. baraja: si tienen una a la mano. solo: nada más minijuegos, cada uno una vez
-function sacarCarta(mazo, { modo, n, baraja, solo }, vistas) {
+// picantes: cuántos juegan esas cartas (0 = solo salen tranquilas). n: cuántos juegan. baraja: si tienen una a la mano. solo: nada más minijuegos, cada uno una vez
+function sacarCarta(mazo, { modo, n, baraja, solo, picantes = Infinity }, vistas) {
   const m = MAZOS[mazo], { extra = {} } = MODOS[modo], peso = (t) => extra[t] ?? m.pesos[t];
   const todas = [];
   m.tipos.forEach(([tipo, a, b]) => {
@@ -63,11 +63,12 @@ function sacarCarta(mazo, { modo, n, baraja, solo }, vistas) {
     if (solo && !MINIJUEGOS.includes(tipo)) return;
     for (let i = a; i <= b; i++) {
       if (solo && CARTAS[mazo + i].escena !== mazo + i) continue;
+      if (!TRANQUILAS[mazo].includes(i) && (!picantes || picantes < (CARTAS[mazo + i].min || 0))) continue;
       if ((modo !== "suave" || m.suaves.includes(i)) && n >= (CARTAS[mazo + i].min || 0)) todas.push({ tipo, n: i });
     }
   });
   let libres = todas.filter((c) => !vistas.includes(c.n));
-  if (!libres.length) { vistas.length = 0; libres = todas; }
+  if (!libres.length) { vistas.splice(0, Infinity, ...vistas.filter((v) => !todas.some((c) => c.n === v))); libres = todas; }
   const tipos = [...new Set(libres.map((c) => c.tipo))];
   let r = Math.random() * tipos.reduce((s, t) => s + peso(t), 0);
   const tipo = tipos.find((t) => (r -= peso(t)) < 0) || tipos[0];
