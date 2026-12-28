@@ -10,6 +10,7 @@ const revolver = (lista) => lista.map((x) => [Math.random(), x]).sort((a, b) => 
 // En un duelo del torneo, el juego avisa quién ganó con decidir(nombre o null, { nombre: texto }, espera). Si no, es null
 let decidir = null;
 function abrirApp(nombre, titulo, orden, alDecidir = null) {
+  if (tele) return appEnCelular(nombre, titulo, orden, alDecidir);
   apagar();
   decidir = alDecidir;
   $("t7").textContent = titulo;

@@ -266,7 +266,6 @@ function armarRonda(t) {
   if (t.vivos.length < 2) { t.vivos = [...t.vivos, ...revolver(t.pasan)]; t.pasan = []; }
 }
 function turnoDeTorneo() {
-  if (pasarTurno()) return;
   estado.torneo ||= { vivos: revolver(estado.jugadores.map((j) => j.nombre)), pasan: [], app: null, marca: estado.jugadores.length === 2 ? {} : null };
   const t = estado.torneo;
   armarRonda(t);

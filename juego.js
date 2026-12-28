@@ -7,7 +7,7 @@ try { estado = { ...estado, ...JSON.parse(localStorage.getItem(CLAVE)) }; } catc
 // Partidas guardadas con la versión anterior, cuando las cartas eran imágenes
 estado.mesa.forEach((c) => { c.mazo ||= c.src.startsWith("No") ? "no" : "si"; });
 estado.juego ||= estado.solo ? "minis" : "ruleta"; // antes solo había esas dos
-const guardar = () => { if (sala) { guardarEnSala(); if (!sala.creador) return; } try { localStorage.setItem(CLAVE, JSON.stringify(estado)); } catch {} };
+const guardar = () => { if (tele) return guardarTele(); if (mando) return; try { localStorage.setItem(CLAVE, JSON.stringify(estado)); } catch {} };
 
 let actual = null;        // { letra, categoria, tiempo }
 let cambioUsado = false;
@@ -133,7 +133,7 @@ function actualizarRuleta() {
   $("btnGirar").disabled = $("btnPartida").disabled = girando;
   rotular("btnGirar", girando ? "Girando…" : actual ? "¡Ya!" : "Girar");
   $("ayuda").textContent = girando ? "" : !actual
-    ? (jugador().fallos >= 2 && !evento ? "Llevas dos fallos: tendrás al menos 30 segundos." : "Desliza la rueda o toca Girar.")
+    ? (jugador().fallos >= 2 && !evento ? "Llevas dos fallos: tendrás al menos 30 segundos." : tele ? "La ruleta se gira desde el celular." : "Desliza la rueda o toca Girar.")
     : (evento === "papa" ? "La letra y el tiempo no cuentan. " : `Di ${plural(cuantas(), "palabra")}. Vale ${plural(valor())}. `) + (cambioUsado ? "" : evento === "papa" ? "Cambia la categoría si quieres." : "Puedes cambiar una.");
 }
 const rotular = (id, texto) => { $(id).firstElementChild.textContent = texto; encoger($(id).firstElementChild, 18); };
@@ -193,9 +193,8 @@ const fase = (nombre) => {
 };
 function ver(vista, nombreFase) {
   secreto = null;
-  ["inicio", "ruleta", "reto", "escoger", "reyes", "carta", "final", "espera"].forEach((v) => { $(v).hidden = v !== vista; });
-  $("pie").hidden = !["ruleta", "escoger", "reyes", "carta"].includes(vista) && !(sala && ["espera", "final"].includes(vista));
-  $("enVivo").hidden = true;
+  ["inicio", "ruleta", "reto", "escoger", "reyes", "carta", "final"].forEach((v) => { $(v).hidden = v !== vista; });
+  $("pie").hidden = !["ruleta", "escoger", "reyes", "carta"].includes(vista);
   // Sin puntos, esa hoja solo sirve para cambiar quién juega con picante
   $("btnVerMesa").hidden = ["reyes", "bus", "torneo"].includes(estado.juego);
   $("btnPuntos").hidden = !juego().puntos && (!juego().picante || !!TODOS());
@@ -211,7 +210,6 @@ function sortearEvento() {
 }
 
 function nuevoTurno() {
-  if (pasarTurno()) return; // en una sala, el turno se va al celular de quien juega
   $("btnNo").hidden = true;
   if (estado.juego !== "ruleta") {
     evento = rival = actual = null; deudas = [];
@@ -319,7 +317,7 @@ function empezarReto() {
   ver("reto", "reto");
   if (papa) {
     $("retoQuien").textContent = `Empieza ${j.nombre}`;
-    $("retoModo").textContent = `Di una y ${sala ? "sigue el de al lado" : "pasa el celular"}. No se puede repetir. Cuando explote, ${sala ? "toquen a quien le tocaba" : "toca quién lo tenía"}.`;
+    $("retoModo").textContent = `Di una y ${tele ? "sigue el de al lado" : "pasa el celular"}. No se puede repetir. Cuando explote, ${tele ? "toquen a quien le tocaba" : "toca quién lo tenía"}.`;
     responder([]);
     contar(20 + Math.random() * 25, () => {
       fase("urgente");
@@ -565,7 +563,7 @@ function mostrarCarta() {
 // Si no cabe en la pantalla, el dibujo se achica y pasa al lado del título
 function acomodarCarta() {
   if ($("carta").hidden) return;
-  const naipe = $("naipe"), noCabe = () => document.documentElement.scrollHeight > innerHeight;
+  const naipe = $("naipe"), noCabe = () => (tele ? $("cartaVista").firstElementChild?.offsetHeight > naipe.clientHeight + 4 : document.documentElement.scrollHeight > innerHeight);
   encoger($("cartaQuien"), 20);
   encoger($("btnSiguiente").firstElementChild, 18);
   encoger($("btnNo").firstElementChild, 18);
@@ -939,7 +937,6 @@ $("btnAjustar").onclick = () => { $("hojaPartida").close(); volverAlInicio(); };
 
 document.querySelectorAll("[data-hoja]").forEach((b) => {
   b.onclick = () => {
-    if (sala && b.id === "btnPartida") return abrirSala();
     pintarMesa(); pintarPuntos(); $(b.dataset.hoja).showModal(); if (b.dataset.hoja === "hojaReglas") abrirLibro();
   };
 });
@@ -956,7 +953,6 @@ const elenco = (id, marco, dibujo) => {
   entintar($(id).firstElementChild);
 };
 elenco("elencoPortada", "4 20 232 127", V(54, "risa", [-36, -72], [44, -58]) + B(122, "picaro", [-40, -50], [40, -54]) + L(190, "feliz", [-42, -58], [34, -78]));
-elenco("elencoEspera", "4 12 232 135", B(48, "feliz", [-38, -50], [32, -56], { s: 0.8 }) + V(120, "risa", [-38, -58], [38, -60]) + L(192, "picaro", [-34, -56], [38, -50], { s: 0.9 }));
 elenco("elencoFinal", "4 12 232 135", B(48, "risa", [-38, -70], [32, -56], { s: 0.8 }) + V(120, "rey", ...ARRIBA) + `<g>${O("corona", 120, 48, 0.44)}</g>` + L(192, "risa", [-34, -56], [38, -70], { s: 0.9 }));
 registrarPropias(estado.propias);
 pintarSonido();
@@ -966,4 +962,3 @@ document.querySelector(`[name="modo"][value="${estado.modo}"]`).checked = true;
 document.querySelector(`[name="meta"][value="${estado.meta}"]`).checked = true;
 (document.querySelector(`[name="tablero"][value="${estado.tablero}"]`) || document.querySelector('[name="tablero"][value="normal"]')).checked = true;
 if (estado.baraja !== null) document.querySelector(`[name="baraja"][value="${+estado.baraja}"]`).checked = true;
-if (!iniciarSala() && estado.jugando && estado.jugadores.length) nuevoTurno(); // sigue la partida tras recargar

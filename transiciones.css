@@ -129,7 +129,7 @@ button:active:not(:disabled) { scale: var(--press-scale); transition-duration: v
 }
 #portada > .carta-menu, #final > #podio { animation: none; }
 @keyframes t-revela { from { opacity: 0; transform: translateY(var(--distance-medium)); filter: blur(var(--blur-medium)); } }
-#portada .elenco { --i: 2; } #portada > .principal { --i: 2; } #portada > :is(.tira-sala, .extras) { --i: 9; animation: t-revela var(--duration-very-slow) var(--ease-smooth-out) 360ms backwards; }
+#portada .elenco { --i: 2; } #portada > .principal { --i: 2; } #portada > .extras { --i: 9; animation: t-revela var(--duration-very-slow) var(--ease-smooth-out) 360ms backwards; }
 .carta-menu button:nth-child(-n + 2) { --i: 3; } .carta-menu button:nth-child(n + 3) { --i: 4; } .carta-menu button:nth-child(n + 5) { --i: 5; } .carta-menu button:nth-child(n + 7) { --i: 6; }
 #final .premio { --i: 2; } #podio li { --i: 3; } #podio li:nth-child(2) { --i: 5; } #podio li:nth-child(3) { --i: 7; } #podio li:nth-child(n + 4) { --i: 9; } #final .elenco { --i: 6; } #final > button { --i: 8; }
 /* El reto no baja ni sube: ahí se mide el alto para escoger el tamaño de la letra */
@@ -216,7 +216,7 @@ dialog[open]::backdrop { opacity: 1; transition-duration: var(--duration-fast); 
 /* Se reparten desde abajo, una por una */
 .tapadas .dorso { animation: t-reparte var(--duration-very-slow) var(--ease-smooth-out) calc(var(--duration-micro) * var(--i, 0)) backwards; }
 @keyframes t-reparte { from { opacity: 0; transform: translateY(60vh) rotate(-24deg); } 40% { opacity: 1; } }
-body:not(.espejo) #escoger .tira { animation: t-reparte-lado var(--duration-slow) var(--ease-smooth-out) calc(var(--duration-stagger) * var(--i, 0)) backwards; }
+#escoger .tira { animation: t-reparte-lado var(--duration-slow) var(--ease-smooth-out) calc(var(--duration-stagger) * var(--i, 0)) backwards; }
 @keyframes t-reparte-lado { from { opacity: 0; transform: translateX(48px) rotate(3deg); } }
 .tira:nth-child(2) { --i: 1; } .tira:nth-child(3) { --i: 2; } .tira:nth-child(4) { --i: 3; } .tira:nth-child(5) { --i: 4; } .tira:nth-child(n + 6) { --i: 5; }
 .dorso:nth-child(2) { --i: 1; } .dorso:nth-child(3) { --i: 2; }
@@ -268,14 +268,3 @@ body:not(.espejo) #escoger .tira { animation: t-reparte-lado var(--duration-slow
 /* La cerveza se mueve mientras cae y la espuma queda arriba */
 .servido.cae b { animation: t-espuma 260ms ease-in-out infinite alternate; } @keyframes t-espuma { from { border-top-width: 6px; } to { border-top-width: 13px; } }
 .servido.justo { animation: t-llegada var(--duration-very-slow) var(--ease-bounce); } .servido.justo i { border-color: #1f7a43; } .servido.fallo i { animation: t-parpadea 260ms ease-in-out 3; } @keyframes t-parpadea { 50% { opacity: .2; } }
-
-/* Varios celulares: el espejo se mueve suave entre una foto y la otra */
-.espejo #barra { transition: transform .4s linear; }
-.espejo .fichas b { transition: left var(--duration-fast) var(--ease-in-out), top var(--duration-fast) var(--ease-in-out); }
-.espejo .cuerda i { transition: top .28s linear; } .espejo .servido b { transition: height .3s linear; }
-.espejo .cubo { animation: t-rueda-dado 1.1s cubic-bezier(.16, .72, .3, 1) backwards; }
-@keyframes t-rueda-dado { from { transform: rotateX(900deg) rotateY(-720deg); } }
-.letras-sala b { animation: t-letra-sala var(--duration-slow) var(--ease-bounce) backwards; animation-delay: calc(var(--i) * 55ms); }
-@keyframes t-letra-sala { from { opacity: 0; transform: translateY(26px) rotate(-14deg); } }
-.gente li { animation: t-letra-sala var(--duration-medium) var(--ease-bounce) backwards; }
-.en-vivo { animation: t-revela var(--duration-slow) var(--ease-smooth-out); }

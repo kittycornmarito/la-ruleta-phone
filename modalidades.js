@@ -146,7 +146,7 @@ function turnoDeMano() {
   if (condiciones().picantes === 0) mano.forEach((c, i) => { if (picante(c)) mano[i] = sacarParaMano(c.mazo); });
   guardar();
   const ver_ = amarillo(`Soy ${j.nombre}, ver mis cartas`, () => verMano(j, mano));
-  pantallaEscoger(`Turno de ${j.nombre}`, [estado.historial[0], `${sala && telefonoDe(j.nombre) ? "" : "Pásenle el celular. "}Tiene ${plural(j.puntos)} y le ${mano.length === 1 ? "queda 1 carta" : `quedan ${mano.length} cartas`}.`].filter(Boolean).join(". "), [dorso(mano.length), ver_]);
+  pantallaEscoger(`Turno de ${j.nombre}`, [estado.historial[0], `${tele ? "" : "Pásenle el celular. "}Tiene ${plural(j.puntos)} y le ${mano.length === 1 ? "queda 1 carta" : `quedan ${mano.length} cartas`}.`].filter(Boolean).join(". "), [dorso(mano.length), ver_]);
   encoger(ver_.firstElementChild, 18);
 }
 function dorso(cuantas) {

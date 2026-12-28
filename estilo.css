@@ -603,31 +603,3 @@ dl { margin: 0; } dt { font-weight: 700; } dd { margin: 0 0 10px; }
 .guardar-carta { position: sticky; bottom: -24px; z-index: 1; padding: 6px 0 14px; background: var(--papel); text-align: center; }
 #taller .mayor input { accent-color: #a51d2d; }
 
-/* Varios celulares */
-.tira-sala { margin-top: 8px; border: 2px solid var(--amarillo); border-radius: 4px; color: var(--amarillo); }
-.en-vivo { margin: 0 18px 4px; min-height: 54px; display: grid; place-content: center; text-align: center; border: 2px dashed; border-radius: 4px; font: 900 1.5rem/1.1 var(--rotulo); letter-spacing: .025em; }
-.espejo :is(#ruleta, #reyes, #escoger, #carta) :is(.principal, .plano, .acciones, .cierre) { display: none; }
-.espejo #final :is(.principal, .plano) { display: none; }
-.espejo #reto .respuestas button { opacity: .55; }
-.espejo :is(#btnVaciar, #picanteEnJuego, #listaMesa li > button) { display: none; }
-.gente { list-style: none; margin: 26px 0 16px; padding: 0; display: flex; flex-wrap: wrap; gap: 10px; }
-.gente li { padding: 8px 14px 9px; border-radius: 4px; background: var(--papel); color: var(--oscuro); font: 900 1.6rem/1 var(--rotulo); letter-spacing: .025em; }
-#espTexto { margin-top: 10px; }
-#entrarSala { display: grid; gap: 14px; } #entrarSala p { margin: 0; }
-#hojaSala .campo > b { font: 900 1.3rem/1.1 var(--rotulo); letter-spacing: .025em; margin-bottom: 6px; display: block; }
-#hojaSala input[type="text"] { width: 100%; min-height: 50px; padding: 8px 12px; border: 2px solid var(--oscuro); border-radius: 4px; background: #fff; }
-#hojaSala ::placeholder { color: #75565a; opacity: 1; letter-spacing: 0; }
-#codigoSala { text-transform: uppercase; letter-spacing: .18em; font-weight: 700; } #codigoSala::placeholder { text-transform: none; font-weight: 500; }
-.con-codigo { display: grid; grid-template-columns: 1fr auto; gap: 8px; align-items: end; }
-.con-codigo button { min-height: 50px; padding: 0 20px; border-radius: 4px; background: var(--oscuro); color: var(--papel); }
-#hojaSala .principal { width: 100%; margin: 4px 0; } #hojaSala .t-check { box-shadow: inset 0 0 0 2.5px var(--oscuro); }
-#hojaSala :checked + .t-check { box-shadow: inset 0 0 0 2.5px var(--oscuro); }
-.nota-sala { font-size: .95rem; }
-.letras-sala { display: grid; grid-template-columns: repeat(6, 1fr); gap: 7px; margin: 4px 0 12px; }
-.letras-sala b { display: grid; place-content: center; height: 66px; border-radius: 6px; background: #a51d2d; color: var(--papel); font: 900 2.7rem/1 var(--rotulo); }
-.gente-sala { list-style: none; margin: 0 0 12px; padding: 0; }
-.gente-sala li { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; padding: 8px 0; border-bottom: 2px dotted #c9a98f; }
-.gente-sala span { font: 900 1.4rem/1.1 var(--rotulo); letter-spacing: .02em; } .gente-sala small { font-size: .95rem; }
-.gente-sala .ido { opacity: .55; }
-#dentroSala > .plano { margin-right: 22px; }
-@media (max-height: 640px) { .en-vivo { min-height: 44px; font-size: 1.3rem; } }
