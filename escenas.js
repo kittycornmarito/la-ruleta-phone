@@ -324,6 +324,14 @@ const ESCENAS = {
   si147: () => V(120, "duda", [-34, -92], [34, -92]) + '<path class="t" d="M76 36h88v40H76z"/><path class="p" d="M82 41h76v30H82z"/>' + T(120, 57, 22, "Pirata") + GOTAS(28, 60) + GOTAS(196, 60),
   si148: () => NAIPE(70, 84, -8, "corazon", 1.35) + REVES(164, 84, 8, 1.35) + '<path class="lv" d="M117 72V44M107 54l10-12 10 12"/><path class="lr" d="M117 96v28M107 114l10 12 10-12"/>',
   si149: () => '<path class="r s" d="M34 28q84-12 166 0v110q-84 8-166 0z"/><path class="p" d="M48 54h42v52H48zM96 54h42v52H96zM144 54h42v52h-42z"/><path class="n b" d="M202 96h14V52"/><circle class="a" cx="216" cy="46" r="10"/>' + O("limon", 69, 80, 0.32) + O("limon", 117, 80, 0.32) + O("corona", 165, 80, 0.32),
+  si166: () => '<path class="t" d="M20 128q24-12 48 0-24 12-48 0zM96 128q24-12 48 0-24 12-48 0zM172 128q24-12 48 0-24 12-48 0z"/>' + O("botella", 44, 88, 0.72) + O("gota", 196, 96, 0.6) + V(120, "grita", [-40, -80], [40, -80], { s: 0.72, y: 122 }),
+  si167: () => '<path class="p s" d="M26 24q94-8 188 0v44q-94 8-188 0z"/>' + T(120, 47, 38, "Rojo", "z") + V(66, "mareado", undefined, undefined, { s: 0.6 }) + L(178, "duda", undefined, undefined, { s: 0.72 }),
+  si168: () => MOVIL(82, 82, 1.15, '<path class="n" d="M-14 20V-4L0-18 14-4v24zM-4 20V8h8v12"/>') + L(180, "picaro", [-52, -52], [38, -26]) + '<path class="a" d="M118 78l22 8-3 8-22-8z"/><path class="t" d="M115 86l-8-6 11-2z"/>',
+  si169: () => MOVIL(120, 82, 1.15, T(0, -2, 34, "66", "tr")) + V(42, "susto", undefined, undefined, { s: 0.78 }) + L(200, "susto", undefined, undefined, { s: 0.86 }),
+  si170: () => REVES(48, 84, -8, 1.1) + REVES(192, 84, 8, 1.1) + '<path class="p s" d="M78 48h38v56H78zM124 48h38v56h-38z"/>' + O("limon", 97, 76, 0.34) + O("limon", 143, 76, 0.34),
+  si171: () => '<path class="n b" d="M98 26v108M142 26v108M62 60h116M62 100h116"/><path class="lr b" d="M70 32l20 20M90 32L70 52M110 70l20 20M130 70l-20 20M150 108l20 20M170 108l-20 20"/><circle class="n lv b" cx="160" cy="42" r="11"/><circle class="n lv b" cx="80" cy="118" r="11"/>' + V(28, "bravo", undefined, undefined, { s: 0.62 }) + L(212, "duda", undefined, undefined, { s: 0.7 }),
+  si172: () => '<path class="p s" d="M76 44q34 4 68 0l-9 100q-25 4-50 0z"/><path class="a" d="M80 84q30 5 60 0l-6 57q-24 4-48 0z"/><path class="lr" d="M66 72h88"/>' + B(196, "picaro", [-52, -92], [30, -24]),
+  si173: () => `<g transform="translate(92 82)"><circle class="p s" r="58"/>${[0, 1, 2, 3, 4, 5, 6, 7].map((i) => `<path class="${"arzv"[i % 4]}" d="${petalo(i * 45, 8, 52, 20)}"/>`).join("")}<circle class="t" r="8"/></g><path class="r" d="M82 14h20L92 34z"/>` + V(196, "risa", [-44, -60], [36, -70], { s: 0.9 }),
 };
 
 /* ---------- Fondos, uno por tipo: el lugar donde pasa la carta ---------- */
@@ -394,7 +402,7 @@ function entintar(svg, grueso = 3.4) {
     tinta.setAttribute("d", trazo);
     tinta.setAttribute("class", "tinta " + ["lr", "lv", "lp", "lb"].filter((c) => el.classList.contains(c)).join(" "));
     if (el.getAttribute("transform")) tinta.setAttribute("transform", el.getAttribute("transform"));
-    if (el.matches(".s")) {
+    if (el.matches("path.s")) {
       // Sombra pintada en el borde de abajo a la derecha
       const id = `som${++pinceladas}`, d = el.getAttribute("d");
       el.insertAdjacentHTML("afterend", `<clipPath id="${id}"><path d="${d}"/></clipPath><g clip-path="url(#${id})"><path class="sombra" d="${d}" transform="translate(-4.5 -3.5)"/></g>`);

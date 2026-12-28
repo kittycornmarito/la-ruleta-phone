@@ -114,18 +114,18 @@ const MAZOS = {
       ["suerte",41,47],["cagaste",48,56],["siosi",57,61],["besitos",62,69],["buencamino",70,74],
       ["publicidad",75,75],["buencamino",76,81],["candela",82,93],["peligro",94,101],
       ["candela",102,110],["juego",111,122],["grupo",123,131],["baraja",132,138],
-      ["celular",139,149],["brasa",150,158],["infierno",159,165]],
+      ["celular",139,149],["brasa",150,158],["infierno",159,165],["celular",166,173]],
     pesos: { suerte: 32, buencamino: 23, jueguito: 20, regla: 12, besitos: 5, cagaste: 4, siosi: 3, publicidad: 1, celular: 30, juego: 30, grupo: 20, baraja: 20 },
     suaves: [1,3,4,5,7,8,9,10,11,12,18,19,20,21,22,23,24,25,27,28,30,31,32,36,37,38,39,40,
-      42,43,44,45,46,47,48,49,50,53,54,55,56,58,70,72,73,75, ...rango(111, 149)],
+      42,43,44,45,46,47,48,49,50,53,54,55,56,58,70,72,73,75, ...rango(111, 149), ...rango(166, 173)],
   },
   no: {
     tipos: [["jueguito",1,18],["regla",19,19],["reto",20,41],["cagaste",42,53],["siosi",54,66],
       ["besitos",67,77],["mala",78,92],["candela",93,102],["peligro",103,114],
       ["candela",115,125],["juego",126,137],["grupo",138,146],["baraja",147,153],
-      ["celular",154,164],["brasa",165,173],["infierno",174,180]],
+      ["celular",154,164],["brasa",165,173],["infierno",174,180],["celular",181,188]],
     pesos: { reto: 32, jueguito: 24, siosi: 11, besitos: 11, cagaste: 10, mala: 10, regla: 2, celular: 30, juego: 30, grupo: 20, baraja: 20 },
-    suaves: [7,14,16,18,20,21,27,29,30,33,39,40,41,42,43,44,57,78,82, ...rango(126, 164)],
+    suaves: [7,14,16,18,20,21,27,29,30,33,39,40,41,42,43,44,57,78,82, ...rango(126, 164), ...rango(181, 188)],
   },
 };
 

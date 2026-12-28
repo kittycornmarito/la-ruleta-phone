@@ -1,0 +1,224 @@
+/* Movimiento del juego. Recetas y medidas de transitions.dev, adaptadas a esta página.
+   Los tiempos se cambian aquí arriba y todo lo demás los sigue. */
+:root {
+  --duration-stagger: 40ms;
+  --duration-quick: 150ms;
+  --duration-fast: 250ms;
+  --duration-medium: 350ms;
+  --duration-slow: 400ms;
+  --duration-very-slow: 500ms;
+  --ease-smooth-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-in-out: ease-in-out;
+  --ease-bounce: cubic-bezier(0.34, 1.36, 0.64, 1);
+  --distance-base: 8px;
+  --distance-medium: 12px;
+  --scale-large: 0.96;
+  --blur-small: 2px;
+  --blur-medium: 3px;
+  /* Botones */
+  --press-dur: 80ms;
+  --press-release: 150ms;
+  --press-scale: 0.97;
+  /* Hojas que suben */
+  --sheet-threshold: 30;
+  /* Filas de jugadores */
+  --rows-enter: 250ms;
+  --rows-exit: 150ms;
+  --rows-collapse: 200ms;
+  --rows-distance: 4px;
+  --rows-flash-dur: 1200ms;
+  --rows-ease: cubic-bezier(0.22, 1, 0.36, 1);
+  /* Error */
+  --shake-dur-a: 80ms;
+  --shake-dur-b: 60ms;
+  --shake-distance: 6px;
+  --shake-overshoot: 4px;
+  --shake-ease: cubic-bezier(0.22, 1, 0.36, 1);
+  /* Números */
+  --digit-dur: 600ms;
+  --digit-exit-dur: 155ms;
+  --digit-enter-delay: 50ms;
+  --digit-stagger: 40ms;
+  --digit-distance: 0.52em;
+  --digit-exit-distance: 0.52em;
+  --digit-blur: max(0.067em, 0.171em - 2.1px);
+  --digit-lift: 0.125em;
+  --digit-peak: 1.03;
+  --digit-start-scale: 0.7;
+}
+
+/* Número que salta (02-number-pop-in) */
+.t-digit-group { display: inline-flex; align-items: baseline; }
+.t-digit-slot { position: relative; display: inline-block; }
+.t-digit-old { position: absolute; inset: 0; text-align: center; pointer-events: none; }
+.t-digit { display: inline-block; will-change: transform, opacity, filter; }
+.t-digit-group.is-animating .t-digit {
+  animation: t-digit-in var(--digit-dur) linear both;
+  animation-delay: calc(var(--digit-stagger) * var(--digit-i, 0) + var(--digit-enter-delay));
+}
+.t-digit-group.is-animating .t-digit-old {
+  animation: t-digit-out var(--digit-exit-dur) linear both;
+  animation-delay: calc(var(--digit-stagger) * var(--digit-i, 0));
+}
+.t-digit-group.is-animating [data-stagger="1"] { --digit-i: 1; }
+.t-digit-group.is-animating [data-stagger="2"] { --digit-i: 2; }
+/* Digits that did not change (the leading ones the old and new number
+   share) stay still; only the digits that changed swap. */
+.t-digit-group.is-animating .t-digit[data-same] { animation: none; }
+
+@keyframes t-digit-in {
+  0% { transform: translateY(calc(var(--digit-distance) * 1 + var(--digit-lift) * 0)) scale(var(--digit-start-scale)); opacity: 0; filter: blur(calc(var(--digit-blur) * 1)); }
+  5% { transform: translateY(calc(var(--digit-distance) * 0.941 + var(--digit-lift) * 0.216)) scale(var(--digit-start-scale)); opacity: 0.059; filter: blur(calc(var(--digit-blur) * 1)); }
+  10% { transform: translateY(calc(var(--digit-distance) * 0.755 + var(--digit-lift) * 0.648)) scale(var(--digit-start-scale)); opacity: 0.245; filter: blur(calc(var(--digit-blur) * 1)); }
+  15% { transform: translateY(calc(var(--digit-distance) * 0.475 + var(--digit-lift) * 0.972)) scale(var(--digit-start-scale)); opacity: 0.525; filter: blur(calc(var(--digit-blur) * 1)); }
+  20% { transform: translateY(calc(var(--digit-distance) * 0.206 + var(--digit-lift) * 0.792)) scale(calc(1 + (var(--digit-start-scale) - 1) * 0.792)); opacity: 0.794; filter: blur(calc(var(--digit-blur) * 0.9)); }
+  25% { transform: translateY(calc(var(--digit-distance) * 0.041 + var(--digit-lift) * 0.392)) scale(calc(1 + (var(--digit-start-scale) - 1) * 0.392)); opacity: 0.959; filter: blur(calc(var(--digit-blur) * 0.75)); }
+  30% { transform: translateY(calc(var(--digit-distance) * 0 + var(--digit-lift) * 0.033)) scale(calc(1 + (var(--digit-start-scale) - 1) * 0.033)); opacity: 1; filter: blur(calc(var(--digit-blur) * 0.6)); }
+  35% { transform: translateY(calc(var(--digit-distance) * 0 + var(--digit-lift) * -0.194)) scale(calc(1 + (var(--digit-peak) - 1) * 0.711)); opacity: 1; filter: blur(calc(var(--digit-blur) * 0.45)); }
+  40% { transform: translateY(calc(var(--digit-distance) * 0 + var(--digit-lift) * -0.272)) scale(calc(1 + (var(--digit-peak) - 1) * 0.997)); opacity: 1; filter: blur(calc(var(--digit-blur) * 0.3)); }
+  45% { transform: translateY(calc(var(--digit-distance) * 0 + var(--digit-lift) * -0.238)) scale(calc(1 + (var(--digit-peak) - 1) * 0.87)); opacity: 1; filter: blur(calc(var(--digit-blur) * 0.15)); }
+  50% { transform: translateY(calc(var(--digit-distance) * 0 + var(--digit-lift) * -0.146)) scale(calc(1 + (var(--digit-peak) - 1) * 0.535)); opacity: 1; filter: blur(calc(var(--digit-blur) * 0)); }
+  55% { transform: translateY(calc(var(--digit-distance) * 0 + var(--digit-lift) * -0.05)) scale(calc(1 + (var(--digit-peak) - 1) * 0.183)); opacity: 1; filter: blur(calc(var(--digit-blur) * 0)); }
+  60% { transform: translateY(calc(var(--digit-distance) * 0 + var(--digit-lift) * 0.019)) scale(calc(1 + (var(--digit-peak) - 1) * -0.069)); opacity: 1; filter: blur(calc(var(--digit-blur) * 0)); }
+  65% { transform: translateY(calc(var(--digit-distance) * 0 + var(--digit-lift) * 0.05)) scale(calc(1 + (var(--digit-peak) - 1) * -0.185)); opacity: 1; filter: blur(calc(var(--digit-blur) * 0)); }
+  70% { transform: translateY(calc(var(--digit-distance) * 0 + var(--digit-lift) * 0.051)) scale(calc(1 + (var(--digit-peak) - 1) * -0.187)); opacity: 1; filter: blur(calc(var(--digit-blur) * 0)); }
+  75% { transform: translateY(calc(var(--digit-distance) * 0 + var(--digit-lift) * 0.035)) scale(calc(1 + (var(--digit-peak) - 1) * -0.128)); opacity: 1; filter: blur(calc(var(--digit-blur) * 0)); }
+  80% { transform: translateY(calc(var(--digit-distance) * 0 + var(--digit-lift) * 0.016)) scale(calc(1 + (var(--digit-peak) - 1) * -0.057)); opacity: 1; filter: blur(calc(var(--digit-blur) * 0)); }
+  85% { transform: translateY(calc(var(--digit-distance) * 0 + var(--digit-lift) * 0.002)) scale(calc(1 + (var(--digit-peak) - 1) * -0.007)); opacity: 1; filter: blur(calc(var(--digit-blur) * 0)); }
+  90% { transform: translateY(calc(var(--digit-distance) * 0 + var(--digit-lift) * -0.004)) scale(calc(1 + (var(--digit-peak) - 1) * 0.013)); opacity: 1; filter: blur(calc(var(--digit-blur) * 0)); }
+  95% { transform: translateY(calc(var(--digit-distance) * 0 + var(--digit-lift) * -0.003)) scale(calc(1 + (var(--digit-peak) - 1) * 0.011)); opacity: 1; filter: blur(calc(var(--digit-blur) * 0)); }
+  100% { transform: translateY(calc(var(--digit-distance) * 0 + var(--digit-lift) * 0)) scale(1); opacity: 1; filter: blur(calc(var(--digit-blur) * 0)); }
+}
+@keyframes t-digit-out {
+  0% { transform: translateY(calc(var(--digit-exit-distance) * 0)) scale(calc(1 + (var(--digit-start-scale) - 1) * 0)); opacity: 1; filter: blur(calc(var(--digit-blur) * 0)); }
+  10% { transform: translateY(calc(var(--digit-exit-distance) * -0.009)) scale(calc(1 + (var(--digit-start-scale) - 1) * 0.009)); opacity: 1; filter: blur(calc(var(--digit-blur) * 0.009)); }
+  20% { transform: translateY(calc(var(--digit-exit-distance) * -0.042)) scale(calc(1 + (var(--digit-start-scale) - 1) * 0.042)); opacity: 1; filter: blur(calc(var(--digit-blur) * 0.042)); }
+  30% { transform: translateY(calc(var(--digit-exit-distance) * -0.112)) scale(calc(1 + (var(--digit-start-scale) - 1) * 0.112)); opacity: 1; filter: blur(calc(var(--digit-blur) * 0.112)); }
+  40% { transform: translateY(calc(var(--digit-exit-distance) * -0.252)) scale(calc(1 + (var(--digit-start-scale) - 1) * 0.252)); opacity: 1; filter: blur(calc(var(--digit-blur) * 0.252)); }
+  50% { transform: translateY(calc(var(--digit-exit-distance) * -0.5)) scale(calc(1 + (var(--digit-start-scale) - 1) * 0.5)); opacity: 0.833; filter: blur(calc(var(--digit-blur) * 0.5)); }
+  60% { transform: translateY(calc(var(--digit-exit-distance) * -0.748)) scale(calc(1 + (var(--digit-start-scale) - 1) * 0.748)); opacity: 0.42; filter: blur(calc(var(--digit-blur) * 0.748)); }
+  70% { transform: translateY(calc(var(--digit-exit-distance) * -0.888)) scale(calc(1 + (var(--digit-start-scale) - 1) * 0.888)); opacity: 0.187; filter: blur(calc(var(--digit-blur) * 0.888)); }
+  80% { transform: translateY(calc(var(--digit-exit-distance) * -0.958)) scale(calc(1 + (var(--digit-start-scale) - 1) * 0.958)); opacity: 0.069; filter: blur(calc(var(--digit-blur) * 0.958)); }
+  90% { transform: translateY(calc(var(--digit-exit-distance) * -0.991)) scale(calc(1 + (var(--digit-start-scale) - 1) * 0.991)); opacity: 0.015; filter: blur(calc(var(--digit-blur) * 0.991)); }
+  100% { transform: translateY(calc(var(--digit-exit-distance) * -1)) scale(calc(1 + (var(--digit-start-scale) - 1) * 1)); opacity: 0; filter: blur(calc(var(--digit-blur) * 1)); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .t-digit-group .t-digit { animation: none !important; }
+  .t-digit-group .t-digit-old { display: none; }
+}
+
+/* Botón que se hunde (39-button-press-and-hover) */
+button { transition: scale var(--press-release) var(--ease-smooth-out); }
+button:active:not(:disabled) { scale: var(--press-scale); transition-duration: var(--press-dur); }
+.picante { transition: scale var(--press-release) var(--ease-smooth-out), background-color 200ms ease, color 200ms ease; }
+@media (hover: hover) and (pointer: fine) {
+  .principal { transition: scale var(--press-release) var(--ease-smooth-out), filter 200ms ease; }
+  .principal:hover:not(:disabled) { filter: brightness(1.06); }
+}
+
+/* Cambio de pantalla (08-page-side-by-side): solo se mueve de lado, para no alterar las medidas de alto */
+.app { overflow: clip; }
+.vista, #formInicio { animation: t-pagina var(--duration-fast) var(--ease-smooth-out) backwards; }
+.evento, .deuda { animation: t-pagina var(--duration-slow) var(--ease-smooth-out) backwards; }
+@keyframes t-pagina { from { opacity: 0; transform: translateX(var(--distance-medium)); } }
+
+/* Textos que aparecen uno tras otro (18-texts-reveal) */
+#portada > *, .carta-menu button, #final > *, #podio li, .t-revela {
+  animation: t-revela var(--duration-very-slow) var(--ease-smooth-out) calc(var(--duration-stagger) * var(--i, 0)) backwards;
+}
+#portada > .carta-menu, #final > #podio { animation: none; }
+@keyframes t-revela { from { opacity: 0; transform: translateY(var(--distance-medium)); filter: blur(var(--blur-medium)); } }
+#portada .elenco { --i: 2; } #portada > .principal { --i: 2; } #portada > .plano { --i: 9; }
+.carta-menu button:nth-child(-n + 2) { --i: 3; } .carta-menu button:nth-child(n + 3) { --i: 4; } .carta-menu button:nth-child(n + 5) { --i: 5; } .carta-menu button:nth-child(n + 7) { --i: 6; }
+#final .premio { --i: 2; } #podio li { --i: 3; } #podio li:nth-child(2) { --i: 5; } #podio li:nth-child(3) { --i: 7; } #podio li:nth-child(n + 4) { --i: 9; } #final .elenco { --i: 6; } #final > button { --i: 8; }
+/* El reto no baja ni sube: ahí se mide el alto para escoger el tamaño de la letra */
+.reto-letra { transform-origin: 0 60%; animation: t-letra var(--duration-very-slow) var(--ease-bounce) backwards; }
+@keyframes t-letra { from { opacity: 0; transform: scale(.7); filter: blur(var(--blur-medium)); } }
+/* El elenco entra saltando, uno por uno, y se queda quieto */
+.elenco svg > g { transform-box: fill-box; transform-origin: 50% 100%; animation: t-salta var(--duration-very-slow) var(--ease-bounce) calc(180ms + var(--i, 0) * 80ms) backwards; }
+.elenco svg > g:nth-child(2) { --i: 1; } .elenco svg > g:nth-child(3) { --i: 2; } .elenco svg > g:nth-child(4) { --i: 3; }
+@keyframes t-salta { from { opacity: 0; scale: .8 .4; } }
+
+/* Ventanas: abren creciendo y cierran más rápido (06-modal) */
+dialog { position: fixed; inset: 0; pointer-events: none; }
+dialog[open] { pointer-events: auto; }
+dialog::backdrop { opacity: 0; transition: opacity var(--duration-quick) var(--ease-smooth-out), display var(--duration-quick) allow-discrete, overlay var(--duration-quick) allow-discrete; }
+dialog[open]::backdrop { opacity: 1; transition-duration: var(--duration-fast); }
+#hojaJuego, #hojaReglas {
+  opacity: 0; transform: scale(var(--scale-large));
+  transition: transform var(--duration-quick) var(--ease-smooth-out), opacity var(--duration-quick) var(--ease-smooth-out), display var(--duration-quick) allow-discrete, overlay var(--duration-quick) allow-discrete;
+}
+#hojaJuego[open], #hojaReglas[open] { opacity: 1; transform: none; transition-duration: var(--duration-fast); }
+@starting-style {
+  dialog[open]::backdrop { opacity: 0; }
+  #hojaJuego[open], #hojaReglas[open] { opacity: 0; transform: scale(var(--scale-large)); }
+}
+
+/* Hojas que suben desde abajo y se bajan con el dedo (44-drawer-sheet) */
+.t-hoja {
+  translate: 0 100%;
+  transition: translate var(--duration-fast) var(--ease-smooth-out), display var(--duration-fast) allow-discrete, overlay var(--duration-fast) allow-discrete;
+}
+.t-hoja[open] { translate: 0 0; transition-duration: var(--duration-slow); }
+.t-hoja::backdrop { transition-duration: var(--duration-fast); } .t-hoja[open]::backdrop { transition-duration: var(--duration-slow); }
+.t-hoja.is-dragging { transition: none; }
+@starting-style { .t-hoja[open] { translate: 0 100%; } }
+
+/* La pastilla se desliza a lo que escogiste (16-tabs-sliding) */
+.t-pastilla { position: absolute; top: 0; left: 0; pointer-events: none; background: var(--amarillo); transition: transform var(--duration-fast) var(--ease-smooth-out), width var(--duration-fast) var(--ease-smooth-out), height var(--duration-fast) var(--ease-smooth-out); }
+.modos, .elegir { position: relative; } .modos label, .elegir label { z-index: 1; }
+.modos .t-pastilla { border-radius: 6px; }
+.modos span, .elegir span { transition: color var(--duration-fast) var(--ease-smooth-out), border-color var(--duration-fast) var(--ease-smooth-out); }
+.modos .t-pastilla ~ label :checked + span { background: none; border-color: transparent; }
+.elegir .t-pastilla ~ label :checked + span { border-color: transparent; }
+
+/* La casilla se llena y el chulo se dibuja (25-checkbox-check) */
+.mayor input { appearance: none; -webkit-appearance: none; border-radius: 6px; }
+.t-check { flex: none; width: 26px; height: 26px; margin-left: -38px; padding: 5px; border-radius: 6px; pointer-events: none; box-shadow: inset 0 0 0 2.5px var(--papel); transition: background var(--duration-quick) var(--ease-smooth-out), box-shadow var(--duration-quick) var(--ease-smooth-out); }
+.t-check svg { display: block; width: 100%; overflow: visible; fill: none; stroke: var(--oscuro); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.t-check path { stroke-dasharray: 15; stroke-dashoffset: 15; transition: stroke-dashoffset var(--duration-quick) var(--ease-smooth-out); }
+:checked + .t-check { background: var(--amarillo); box-shadow: inset 0 0 0 2.5px var(--amarillo); }
+:checked + .t-check path { stroke-dashoffset: 0; transition-duration: var(--duration-medium); }
+
+/* Filas de jugadores: se abren al agregar y se doblan al quitar (48-list-row-enter-and-exit) */
+.t-row { display: grid; grid-template-rows: 1fr; transition: grid-template-rows var(--rows-enter) var(--rows-ease); }
+.t-row[data-state="closed"] { grid-template-rows: 0fr; transition: grid-template-rows var(--rows-collapse) var(--rows-ease) var(--rows-exit); }
+.t-row-clip { min-height: 0; overflow: hidden; }
+.t-row-inner { transition: opacity var(--rows-enter) var(--rows-ease), translate var(--rows-enter) var(--rows-ease); }
+.t-row[data-state="closed"] .t-row-inner { opacity: 0; translate: 0 calc(var(--rows-distance) * -1); transition: opacity var(--rows-exit) ease-out, translate var(--rows-exit) ease-out; }
+.t-row[data-new] .t-row-inner { animation: t-row-flash var(--rows-flash-dur) ease-out; }
+@keyframes t-row-flash { from { background-color: rgb(255 210 63 / .3); } to { background-color: transparent; } }
+
+/* Algo falta o está repetido (12-error-state-shake) */
+.is-shaking { animation: t-input-shake calc(var(--shake-dur-a) * 2 + var(--shake-dur-b) * 2) linear; }
+@keyframes t-input-shake {
+  0%      { transform: translateX(0);                                 animation-timing-function: var(--shake-ease); }
+  28.57%  { transform: translateX(var(--shake-distance));             animation-timing-function: var(--shake-ease); }
+  57.14%  { transform: translateX(calc(var(--shake-distance) * -1)); animation-timing-function: var(--shake-ease); }
+  78.57%  { transform: translateX(var(--shake-overshoot));            animation-timing-function: var(--shake-ease); }
+  100%    { transform: translateX(0); }
+}
+
+/* Aviso de arriba (22-toast) y bocina (09-icon-swap) */
+.aviso { transition: transform var(--duration-medium) var(--ease-smooth-out), visibility var(--duration-medium); }
+.aviso.ver { transition-duration: var(--duration-slow); }
+.sonido .ondas, .sonido .tacha { display: block; transform-box: fill-box; transform-origin: center; transition: opacity var(--duration-fast) var(--ease-in-out), filter var(--duration-fast) var(--ease-in-out), transform var(--duration-fast) var(--ease-in-out); }
+.sonido .tacha, .sonido.mudo .ondas { display: block; opacity: 0; filter: blur(var(--blur-small)); transform: scale(.25); }
+.sonido.mudo .tacha { opacity: 1; filter: none; transform: none; }
+
+/* Cartas: se voltean al salir */
+.naipe.entra .lamina { animation: t-voltea var(--duration-very-slow) var(--ease-smooth-out) backwards; }
+.rey-mesa .entra, .paradas .voltea, .tapa.vuelta { animation: t-voltea var(--duration-slow) var(--ease-smooth-out) backwards; }
+@keyframes t-voltea { from { transform: perspective(1100px) translateY(-18px) rotateY(88deg) scale(var(--scale-large)); } }
+.abanico i { animation: t-abanico var(--duration-very-slow) var(--ease-smooth-out) backwards; }
+@keyframes t-abanico { from { transform: rotate(0); } }
+.tapadas .dorso { animation: t-revela var(--duration-slow) var(--ease-smooth-out) calc(var(--duration-stagger) * 2 * var(--i, 0)) backwards; }
+.dorso:nth-child(2) { --i: 1; } .dorso:nth-child(3) { --i: 2; }
+
+/* Resultados: la casilla de la ruleta, el dado y la ficha del camino caen con rebote */
+.t-cae { animation: t-cae var(--duration-slow) var(--ease-bounce); }
+@keyframes t-cae { from { scale: .6; } }
+.peones .suyo { animation: t-cae 220ms var(--ease-bounce); }
+.triqui button:not(:empty), .cartel, .luz.ya { animation: t-aparece var(--duration-quick) var(--ease-smooth-out); }
+@keyframes t-aparece { from { scale: .92; } }

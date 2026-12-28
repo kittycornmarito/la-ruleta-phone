@@ -4,9 +4,9 @@ const JUEGOS = {
   ruleta: { nombre: "Con la ruleta", ajustes: ["modo", "meta", "baraja"], picante: true, puntos: true,
     como: "Gira, di las palabras antes de que se acabe el tiempo y saca una carta." },
   mazo: { nombre: "Al mazo", ajustes: ["modo", "baraja"], picante: true,
-    como: "Cada uno saca una carta, hace lo que dice y pasa el celular. Sin palabras ni puntos." },
+    como: "En tu turno ves tres cartas, lees lo que hace cada una y usas la que quieras. Sin palabras ni puntos." },
   tres: { nombre: "Tres tapadas", ajustes: ["modo", "meta"], picante: true, puntos: true,
-    como: "Hay tres cartas y solo se ve de qué tipo son. Escoge una: si la cumples, ganas 1 punto." },
+    como: "Hay tres cartas boca abajo. Destapa una sin saber qué es: si la cumples, ganas 1 punto." },
   mano: { nombre: "Mano secreta", ajustes: ["modo"], picante: true, puntos: true, minimo: 2,
     como: "Cada uno tiene cuatro cartas que nadie más ve. En tu turno te quedas una o se la mandas a alguien. Quien la cumple gana 1 punto; si no la cumple, el punto es de quien la mandó." },
   reyes: { nombre: "La copa del rey", ajustes: [],
@@ -33,39 +33,49 @@ function entregar(quien, mazo, titulo, si, no) {
   mostrarCarta();
 }
 
-/* ---------- Al mazo ---------- */
-function turnoDeMazo() {
-  const j = jugador();
-  entregar(j, azar(["si", "no"]), j === TODOS() ? "Saquen carta" : `Carta para ${j.nombre}`, textoSigue());
-}
-
 /* ---------- Pantalla para escoger, la usan «Tres tapadas» y «Mano secreta» ---------- */
 function pantallaEscoger(titulo, nota, contenido) {
+  const nueva = !$("escoger").hidden && $("escTitulo").textContent !== titulo;
   $("escTitulo").textContent = titulo;
   $("escNota").textContent = nota;
   $("escCartas").replaceChildren(...contenido);
   ver("escoger", "mesa");
   encoger($("escTitulo"), 22);
+  // En la misma pantalla no hay cambio de página: lo nuevo aparece por partes
+  if (nueva && !contenido[0]?.matches(".paradas")) revelar(contenido);
 }
-// Tira con los colores del tipo de carta. Sin título es una carta tapada
-function tira({ mazo, tipo, n }, tapada, alTocar) {
-  const t = TIPOS[tipo], b = crear("button", null, tapada ? "tira tapada" : "tira");
+// Tira con los colores del tipo de carta y su título
+function tira({ mazo, tipo, n }, alTocar) {
+  const t = TIPOS[tipo], b = crear("button", null, "tira");
   b.type = "button";
   t.colores.split(" ").forEach((color, i) => b.style.setProperty(`--c${i + 1}`, color));
   b.innerHTML = `<svg viewBox="0 0 240 160" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${FONDOS[tipo]}</svg>`;
   const letrero = crear("span");
-  if (!tapada) letrero.append(crear("small", t.nombre));
-  letrero.append(crear("b", tapada ? t.nombre : CARTAS[mazo + n].titulo));
+  letrero.append(crear("small", t.nombre), crear("b", CARTAS[mazo + n].titulo));
   b.append(letrero);
   b.onclick = alTocar;
   return b;
 }
-
-/* ---------- Tres tapadas ---------- */
-function turnoDeTres() {
-  const j = castigado = jugador(), c = { ...condiciones(), sinMinis: true };
+// Lo que dice una carta, para leerla antes de usarla: su tira y el texto completo
+function textoDeCarta(c, orden, siPasa) {
+  const carta = CARTAS[c.mazo + c.n], hoja = crear("div", null, "leer"), arriba = tira(c), [quien, cuanto] = carta.pena || [];
+  arriba.disabled = true;
+  hoja.append(...pasosDe(carta, orden).map((p) => crear("p", p)));
+  const costo = typeof cuanto === "number" ? plural(cuanto, "trago") : { dado: "lo que diga el dado", "dado x2": "el doble del dado" }[cuanto] || cuanto;
+  const pie = NEGARSE_GRATIS.includes(c.tipo) ? siPasa : quien && `${quien}: ${costo}.`;
+  if (pie) hoja.append(crear("p", pie, "pie-carta"));
+  return [arriba, hoja];
+}
+function enlace(texto, fn) {
+  const b = crear("button", texto, "plano");
+  b.type = "button";
+  b.onclick = fn;
+  return b;
+}
+// Tres cartas para que «castigado» escoja: una buena, una mala y otra cualquiera, de tipos distintos.
+// usar(carta) la gasta; las otras dos vuelven al mazo
+function sacarTres(c) {
   const vistas = { si: [...estado.vistas.si], no: [...estado.vistas.no] }, tres = [];
-  // Una buena, una mala y otra cualquiera, de tipos distintos para que haya qué escoger
   for (const mazo of ["si", "no", azar(["si", "no"])]) {
     let carta, intentos = 20;
     do {
@@ -73,19 +83,48 @@ function turnoDeTres() {
       if (intentos === 10) vistas[mazo] = []; // quedan muy pocas y son del mismo tipo: se baraja otra vez
       carta = sacarCarta(mazo, c, vistas[mazo]);
     } while (tres.some((o) => o.tipo === carta.tipo) && --intentos);
-    tres.push(carta);
+    tres.push({ ...carta, orden: enRuedo() });
   }
-  const escoger = (carta) => () => {
-    // Las dos que no escogió vuelven al mazo
-    tres.forEach((o) => { if (o !== carta) vistas[o.mazo] = vistas[o.mazo].filter((n) => n !== o.n); });
-    estado.vistas = vistas;
+  const usar = (carta) => {
+    const sobran = (m) => tres.filter((o) => o !== carta && o.mazo === m).map((o) => o.n);
+    estado.vistas = { si: vistas.si.filter((n) => !sobran("si").includes(n)), no: vistas.no.filter((n) => !sobran("no").includes(n)) };
     pedida = carta;
     pitar(520, 0.08, 0, 0.12, "triangle");
-    entregar(j, carta.mazo, j === TODOS() ? "La que escogieron" : `Carta para ${j.nombre}`, "La hice: +1", NEGARSE_GRATIS.includes(carta.tipo) ? "Paso" : "No la hice");
   };
+  return { tres: revolver(tres), usar };
+}
+
+/* ---------- Al mazo ---------- */
+let volverAlMazo = null; // muestra otra vez las tres cartas de este turno
+function turnoDeMazo() {
+  const j = castigado = jugador(), { tres, usar } = sacarTres(condiciones());
+  const leer = (c) => () => pantallaEscoger("Esto es lo que hace", "", [...textoDeCarta(c, c.orden, "Si alguien no quiere, nadie toma: escojan otra."),
+    amarillo("Usar esta carta", () => {
+      usar(c);
+      entregar(j, c.mazo, j === TODOS() ? "La que escogieron" : `Carta para ${j.nombre}`, textoSigue());
+    }), enlace("Ver las otras", volverAlMazo)]);
+  volverAlMazo = () => pantallaEscoger(j === TODOS() ? "Escojan una" : `${j.nombre}, escoge una`, "Toca una carta para leer lo que hace antes de usarla.",
+    [...tres.map((c) => tira(c, leer(c))), enlace("Cambiar las tres", turnoDeMazo)]);
+  volverAlMazo();
+}
+
+/* ---------- Tres tapadas ---------- */
+function turnoDeTres() {
+  const j = castigado = jugador(), { tres, usar } = sacarTres({ ...condiciones(), sinMinis: true });
+  const mesa = crear("div", null, "tapadas");
+  mesa.append(...tres.map((carta, i) => {
+    const b = crear("button", null, "dorso");
+    b.type = "button";
+    b.setAttribute("aria-label", `Carta tapada ${i + 1}`);
+    b.innerHTML = `<svg viewBox="-100 -100 200 200" aria-hidden="true">${SOL}</svg>`;
+    b.onclick = () => {
+      usar(carta);
+      entregar(j, carta.mazo, j === TODOS() ? "La que escogieron" : `Carta para ${j.nombre}`, "La hice: +1", NEGARSE_GRATIS.includes(carta.tipo) ? "Paso" : "No la hice");
+    };
+    return b;
+  }));
   const puntos = estado.meta ? `${j.puntos} de ${estado.meta} puntos` : plural(j.puntos);
-  pantallaEscoger(j === TODOS() ? "Escojan una" : `${j.nombre}, escoge una`, [estado.historial[0], `Tienes ${puntos}.`].filter(Boolean).join(". "),
-    revolver(tres).map((carta) => tira(carta, true, escoger(carta))));
+  pantallaEscoger(j === TODOS() ? "Escojan una" : `${j.nombre}, escoge una`, [estado.historial[0], `Tienes ${puntos}.`].filter(Boolean).join(". "), [mesa]);
 }
 
 /* ---------- Mano secreta ---------- */
@@ -122,13 +161,10 @@ function dorso(cuantas) {
   return el;
 }
 function verMano(j, mano) {
-  pantallaEscoger("Tus cartas", "Toca una para leerla. Nadie más la ve todavía.", mano.map((c) => tira(c, false, () => leerCarta(j, mano, c))));
+  pantallaEscoger("Tus cartas", "Toca una para leerla. Nadie más la ve todavía.", mano.map((c) => tira(c, () => leerCarta(j, mano, c))));
 }
 function leerCarta(j, mano, c) {
-  const carta = CARTAS[c.mazo + c.n], hoja = crear("div", null, "leer"), para = crear("div", null, "respuestas");
-  hoja.append(...pasosDe(carta, enRuedo()).map((p) => crear("p", p)));
-  const libre = NEGARSE_GRATIS.includes(c.tipo);
-  hoja.append(crear("p", libre ? "Quien no quiera, pasa: nadie toma ni gana punto." : carta.pena ? `${carta.pena[0]}: ${typeof carta.pena[1] === "number" ? plural(carta.pena[1], "trago") : { dado: "lo que diga el dado", "dado x2": "el doble del dado" }[carta.pena[1]] || carta.pena[1]}.` : "Sin castigo escrito.", "pie-carta"));
+  const orden = enRuedo(), para = crear("div", null, "respuestas"), libre = NEGARSE_GRATIS.includes(c.tipo);
   const boton = (texto, quien, clase) => {
     const b = crear("button", texto, clase);
     b.type = "button";
@@ -144,12 +180,7 @@ function leerCarta(j, mano, c) {
   const otros = estado.jugadores.filter((o) => o !== j && !(picante(c) && o.tranqui));
   para.append(boton("Me la quedo", j, otros.length > 4 || otros.length % 2 === 0 ? "si ancho" : "si"), ...otros.map((o) => boton(o.nombre, o)));
   para.classList.toggle("muchas", otros.length > 4);
-  const volver = crear("button", "Ver las otras", "plano");
-  volver.type = "button";
-  volver.onclick = () => verMano(j, mano);
-  const arriba = tira(c, false);
-  arriba.disabled = true;
-  pantallaEscoger("¿Para quién?", "", [arriba, hoja, para, volver]);
+  pantallaEscoger("¿Para quién?", "", [...textoDeCarta(c, orden, "Quien no quiera, pasa: nadie toma ni gana punto."), para, enlace("Ver las otras", () => verMano(j, mano))]);
 }
 
 // Botones de abajo de la carta: ¿la cumplió o no?
@@ -223,13 +254,7 @@ function destaparRey() {
 }
 function terminarCopa() {
   const j = jugador();
-  estado.jugando = false;
-  guardar();
-  $("ganador").textContent = "Se acabó la copa";
-  $("premio").textContent = j === TODOS() ? "Salió el cuarto rey." : `${j.nombre} sacó el cuarto rey.`;
-  $("podio").replaceChildren();
-  ver("final", "bien");
-  petalos(); melodia([523, 659, 784, 1047]);
+  cerrarJuego("Se acabó la copa", j === TODOS() ? "Salió el cuarto rey." : `${j.nombre} sacó el cuarto rey.`);
 }
 
 const TURNOS = { mazo: turnoDeMazo, tres: turnoDeTres, mano: turnoDeMano, reyes: turnoDeReyes, minis: () => turnoDeMinijuego() };

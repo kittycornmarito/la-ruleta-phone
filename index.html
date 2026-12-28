@@ -10,6 +10,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cabin:wght@500;700&family=Londrina+Solid:wght@900&display=swap">
   <link rel="stylesheet" href="estilo.css">
+  <link rel="stylesheet" href="transiciones.css">
 </head>
 <body data-fase="mesa">
   <svg class="flor" viewBox="-100 -100 200 200" aria-hidden="true" id="florFondo"></svg>
@@ -22,13 +23,17 @@
     <main id="inicio" class="vista">
       <div id="portada">
         <h1 class="letrero">Severa Flor</h1>
+        <div class="elenco ficha" id="elencoPortada"></div>
         <button type="button" class="principal" data-juego="ruleta"><span>Jugar con la ruleta</span></button>
         <div class="carta-menu">
-          <button type="button" data-juego="mazo"><b>Al mazo</b>Carta tras carta, sin palabras ni puntos</button>
-          <button type="button" data-juego="tres"><b>Tres tapadas</b>Escoge una sin saber qué dice</button>
-          <button type="button" data-juego="mano"><b>Mano secreta</b>Quédate tus cartas o mándaselas a otro</button>
-          <button type="button" data-juego="reyes"><b>La copa del rey</b>Ojo con sacar el cuarto rey</button>
-          <button type="button" data-juego="minis"><b>Solo minijuegos</b>Threeman, La botella y más</button>
+          <button type="button" data-juego="mazo"><b>Al mazo</b>Lee tres y usa una</button>
+          <button type="button" data-juego="tres"><b>Tres tapadas</b>Destapa una a ciegas</button>
+          <button type="button" data-juego="mano"><b>Mano secreta</b>Úsalas o mándalas</button>
+          <button type="button" data-juego="reyes"><b>Copa del rey</b>Ojo con el cuarto rey</button>
+          <button type="button" data-juego="camino"><b>El camino</b>Dado y sorpresas</button>
+          <button type="button" data-juego="bus"><b>El bus</b>Adivina para bajarte</button>
+          <button type="button" data-juego="torneo"><b>Torneo</b>Duelos en el celular</button>
+          <button type="button" data-juego="minis"><b>Minijuegos</b>Escoge el que quieras</button>
         </div>
         <button type="button" class="plano" data-hoja="hojaReglas">Ver las reglas</button>
       </div>
@@ -69,7 +74,7 @@
           </div>
           <p class="nota">Con baraja salen más juegos, como «Fuck you» y «El bus».</p>
         </fieldset>
-        <label class="mayor"><input type="checkbox" id="mayor" required><span>Todos somos mayores de 18 y cualquiera puede decir que no a una carta.</span></label>
+        <label class="mayor"><input type="checkbox" id="mayor" required><i class="t-check" aria-hidden="true"><svg viewBox="0 0 10.1668 10.1668"><path d="M1 5.52L3.92 9.17L9.17 1"/></svg></i><span>Todos somos mayores de 18 y cualquiera puede decir que no a una carta.</span></label>
         <div class="empezar">
           <button class="principal" type="submit" id="btnEmpezar"><span></span></button>
           <button type="button" class="principal segundo" id="btnLista"><span>Escoger de la lista</span></button>
@@ -147,6 +152,7 @@
       <h1 class="letrero" id="ganador"></h1>
       <p class="premio" id="premio"></p>
       <ol id="podio" class="puntos"></ol>
+      <div class="elenco ficha" id="elencoFinal"></div>
       <button class="principal" id="btnRevancha" type="button"><span>Nueva partida</span></button>
       <button class="plano" id="btnCambiar" type="button">Cambiar jugadores o modo</button>
     </main>
@@ -183,9 +189,9 @@
   <dialog id="hojaPartida" aria-labelledby="t4">
     <div class="hoja-cab"><h2 id="t4">¿Empezar otra?</h2><button type="button" class="cerrar">Seguir jugando</button></div>
     <button type="button" class="principal" id="btnReiniciar"><span>Nueva partida</span></button>
-    <p>Los mismos jugadores y el mismo modo, todos desde 0.</p>
+    <p>Vuelve al menú principal para escoger a qué jugar. Los nombres quedan guardados y los puntos se borran.</p>
     <button type="button" class="principal segundo" id="btnAjustar"><span>Cambiar jugadores o modo</span></button>
-    <p>Vuelve al menú con los nombres puestos. Para cambiar de juego, toca «Atrás». Los puntos de esta partida se borran.</p>
+    <p>Sigue en este mismo juego, pero empiezan de 0.</p>
   </dialog>
 
   <dialog id="hojaLista" aria-labelledby="t6">
@@ -219,49 +225,85 @@
 
   <dialog id="hojaReglas" aria-labelledby="t3">
     <div class="hoja-cab"><h2 id="t3">Cómo se juega</h2><button type="button" class="cerrar">Cerrar</button></div>
-    <h3>Formas de jugar</h3>
-    <dl id="formas"></dl>
-    <h3>La ruleta</h3>
-    <p>Gira la ruleta y di las palabras que te pidan de esa categoría antes de que se acabe el tiempo. La primera va con la letra que salió; las demás, con la que quieras. Luego saca una carta: si las dijiste todas suele ser buena, si no, prepárate.</p>
-    <h3>Si te faltan palabras</h3>
-    <p>Tomas un trago por cada palabra que te faltó. Si eran 3 y dijiste 1, tomas 2. Aplica en todos los modos.</p>
-    <p>Las categorías dan 1, 2 o 3 puntos según lo difíciles que sean. Puedes cambiar una sola casilla por turno. Si fallas dos veces seguidas, tendrás al menos 30 segundos.</p>
-    <h3>Robo</h3>
-    <p>Si alguien falla, los demás tienen 8 segundos. El primero que diga una de las que faltaron se lleva 1 punto.</p>
-    <h3>Rondas especiales</h3>
-    <dl>
-      <dt>Vale doble</dt><dd>El reto da el doble de puntos.</dd>
-      <dt>Duelo</dt><dd>Dos jugadores, la misma letra. Gana el primero que las diga todas. El otro toma por las que le faltaron y saca la carta.</dd>
-      <dt>Papa caliente</dt><dd>Digan palabras de la categoría y pasen el celular sin repetir. Nadie sabe cuándo explota. Quien lo tenga toma un trago por la palabra que no dijo y saca la carta; los demás ganan 1 punto.</dd>
-    </dl>
-    <h3>Los modos</h3>
-    <dl>
-      <dt>Suave</dt><dd>1 o 2 palabras. Sin besos ni prendas.</dd>
-      <dt>Completo</dt><dd>2 o 3 palabras. Con besos y prendas.</dd>
-      <dt>Difícil</dt><dd>3 o 4 palabras en 20 o 30 segundos, dado de 8 caras, y se suman las cartas «Candela» y «Zona de peligro».</dd>
-      <dt>Caliente</dt><dd>Las palabras y el tiempo de Completo, con «Candela» y «Al rojo vivo».</dd>
-      <dt>Muy caliente</dt><dd>Difícil y Caliente juntos, y además «Sin censura».</dd>
-    </dl>
-    <h3>Cartas calientes</h3>
-    <p>A quien esté marcado «Sin picante» no le salen cartas de besos, prendas, sexo, ex ni confesiones, y los demás no lo pueden escoger para ellas. La carta lo recuerda. Se marca en el menú de inicio o durante el juego, en «Puntos».</p>
-    <p>Nada es obligatorio. Cualquiera puede decir que no, antes o en la mitad, sin dar explicaciones y sin tomar: se cambia la carta y ya. Solo participa quien diga que sí. Si alguien está muy tomado, no juega estas cartas.</p>
-        <h3>Las cartas</h3>
-    <p>Haz los pasos en orden. Abajo dice cuánto se toma y quién. Cada vasito es un trago, y un trago es un sorbo, no la copa entera. Si hay un dado, tíralo y toma lo que salga.</p>
-    <dl>
-      <dt>Contra otro</dt><dd>Eliges a quién le toca.</dd>
-      <dt>Te la quedas</dt><dd>La carta es tuya hasta que la uses o se acabe el tiempo que dice.</dd>
-      <dt>Úsala cuando quieras</dt><dd>No hace falta esperar tu turno.</dd>
-      <dt>Dura…</dt><dd>Sigue activa ese tiempo. Déjala en la mesa para que todos la vean.</dd>
-      <dt>Una ronda</dt><dd>Termina cuando a todos les ha tocado una vez.</dd>
-      <dt>El vaso del centro</dt><dd>En cada ronda se le añade lo que diga el dado. Si te sale «¡Fondo!», te lo tomas.</dd>
-      <dt>Todos al ruedo</dt><dd>Se escriben solas para los que estén jugando, de 3 a 8. Si son más, el juego escoge a 8. Pongan los nombres al empezar para que salgan.</dd>
-      <dt>Saquen la baraja</dt><dd>Solo salen si al empezar dijeron que tienen una.</dd>
-      <dt>Prendas</dt><dd>Los zapatos cuentan como un par, y las medias también.</dd>
-    </dl>
-    <h3>Si quieren cambiarlo</h3>
-    <p>Zapatos y medias pueden no contar como prenda para quitar, pero sí para tomar. Las cartas que no se cumplen pueden volver al mazo.</p>
-    <h3>Para que salga bien</h3>
-    <p>Nadie está obligado a nada: cambia la carta o pasa al siguiente turno. Se juega igual con bebidas sin alcohol. Si tomas, no manejes.</p>
+    <div class="libro" id="libro">
+      <div class="hojas" id="hojas">
+        <section class="portadilla">
+          <h3>Índice</h3>
+          <ol id="indice" class="indice"></ol>
+          <p>Desliza para pasar la página.</p>
+        </section>
+        <section>
+          <h3>Antes de empezar</h3>
+          <p>Escriban los nombres, escojan un juego y pasen el celular de mano en mano.</p>
+          <p>Un trago es un sorbo, no la copa entera. Se juega igual con bebidas sin alcohol.</p>
+          <p>Nadie está obligado a nada: cambia la carta o pasa al siguiente turno.</p>
+          <p>Si tomas, no manejes.</p>
+        </section>
+        <section>
+          <h3>Los juegos</h3>
+          <dl id="formas"></dl>
+        </section>
+        <section>
+          <h3>La ruleta</h3>
+          <p>Gira la ruleta y di las palabras que te pidan de esa categoría antes de que se acabe el tiempo. La primera va con la letra que salió; las demás, con la que quieras.</p>
+          <p>Luego saca una carta: si las dijiste todas suele ser buena; si no, prepárate.</p>
+          <h4>Si te faltan palabras</h4>
+          <p>Tomas un trago por cada palabra que te faltó. Si eran 3 y dijiste 1, tomas 2. Aplica en todos los modos.</p>
+          <h4>Los puntos</h4>
+          <p>Las categorías dan 1, 2 o 3 puntos según lo difíciles que sean. Puedes cambiar una sola casilla por turno.</p>
+          <p>Si fallas dos veces seguidas, tendrás al menos 30 segundos.</p>
+          <h4>Robo</h4>
+          <p>Si alguien falla, los demás tienen 8 segundos. El primero que diga una de las que faltaron se lleva 1 punto.</p>
+          <h4>Rondas especiales</h4>
+          <dl>
+            <div><dt>Vale doble</dt><dd>El reto da el doble de puntos.</dd></div>
+            <div><dt>Duelo</dt><dd>Dos jugadores, la misma letra. Gana el primero que las diga todas. El otro toma por las que le faltaron y saca la carta.</dd></div>
+            <div><dt>Papa caliente</dt><dd>Digan palabras de la categoría y pasen el celular sin repetir. Nadie sabe cuándo explota. Quien lo tenga toma un trago y saca la carta; los demás ganan 1 punto.</dd></div>
+          </dl>
+        </section>
+        <section>
+          <h3>¿Qué tan fuerte?</h3>
+          <dl>
+            <div><dt>Suave</dt><dd>1 o 2 palabras. Sin besos ni prendas.</dd></div>
+            <div><dt>Completo</dt><dd>2 o 3 palabras. Con besos y prendas.</dd></div>
+            <div><dt>Difícil</dt><dd>3 o 4 palabras en 20 o 30 segundos, dado de 8 caras, y se suman las cartas «Candela» y «Zona de peligro».</dd></div>
+            <div><dt>Caliente</dt><dd>Las palabras y el tiempo de Completo, con «Candela» y «Al rojo vivo».</dd></div>
+            <div><dt>Muy caliente</dt><dd>Difícil y Caliente juntos, y además «Sin censura».</dd></div>
+          </dl>
+        </section>
+        <section>
+          <h3>Cartas calientes</h3>
+          <p>Nada es obligatorio. Cualquiera puede decir que no, antes o en la mitad, sin dar explicaciones y sin tomar: se cambia la carta y ya.</p>
+          <p>Solo participa quien diga que sí. Si alguien está muy tomado, no juega estas cartas.</p>
+          <h4>Sin picante</h4>
+          <p>A quien lo tenga marcado no le salen cartas de besos, prendas, sexo, ex ni confesiones, y los demás no lo pueden escoger para ellas.</p>
+          <p>Se marca junto al nombre antes de empezar, o durante el juego en el botón de abajo.</p>
+        </section>
+        <section>
+          <h3>Las cartas</h3>
+          <p>Haz los pasos en orden. Abajo dice cuánto se toma y quién: cada vasito es un trago. Si hay un dado, tíralo y toma lo que salga.</p>
+          <dl>
+            <div><dt>Contra otro</dt><dd>Eliges a quién le toca.</dd></div>
+            <div><dt>Te la quedas</dt><dd>La carta es tuya hasta que la uses o se acabe el tiempo que dice.</dd></div>
+            <div><dt>Úsala cuando quieras</dt><dd>No hace falta esperar tu turno.</dd></div>
+            <div><dt>Dura…</dt><dd>Sigue activa ese tiempo. Déjala en la mesa para que todos la vean.</dd></div>
+            <div><dt>Una ronda</dt><dd>Termina cuando a todos les ha tocado una vez.</dd></div>
+            <div><dt>El vaso del centro</dt><dd>En cada ronda se le añade lo que diga el dado. Si te sale «¡Fondo!», te lo tomas.</dd></div>
+            <div><dt>Todos al ruedo</dt><dd>Se escriben solas para los que estén jugando, de 3 a 8. Si son más, el juego escoge a 8.</dd></div>
+            <div><dt>Saquen la baraja</dt><dd>Solo salen si al empezar dijeron que tienen una.</dd></div>
+            <div><dt>Prendas</dt><dd>Los zapatos cuentan como un par, y las medias también.</dd></div>
+          </dl>
+        </section>
+        <section>
+          <h3>Minijuegos</h3>
+          <p>Las cartas «En el celular» tienen un botón que abre el juego en una ventana. Cuando terminen, ciérrenla y siguen donde iban.</p>
+          <p>Si quieren jugar solo esos, escojan «Solo minijuegos» en el menú principal.</p>
+          <h4>Si quieren cambiar algo</h4>
+          <p>Zapatos y medias pueden no contar como prenda para quitar, pero sí para tomar. Las cartas que no se cumplen pueden volver al mazo.</p>
+        </section>
+      </div>
+    </div>
+    <div class="pasar"><button type="button" id="pagAntes">Anterior</button><span id="numPagina" aria-live="polite"></span><button type="button" id="pagSigue">Siguiente</button></div>
   </dialog>
 
   <div class="aviso" id="aviso" role="status"></div>
@@ -272,7 +314,11 @@
   <script src="escenas.js"></script>
   <script src="logica.js"></script>
   <script src="minijuegos.js"></script>
+  <script src="masjuegos.js"></script>
   <script src="modalidades.js"></script>
+  <script src="masmodos.js"></script>
+  <script src="transiciones.js"></script>
   <script src="juego.js"></script>
+  <script src="libro.js"></script>
 </body>
 </html>
