@@ -4,8 +4,8 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#a51d2d">
-  <meta name="description" content="Juego de ruleta con cartas para jugar en grupo desde el celular. Solo para mayores de 18.">
-  <title>La Ruleta</title>
+  <meta name="description" content="Severa Flor: cartas, ruleta y minijuegos para jugar en grupo desde el celular. Solo para mayores de 18.">
+  <title>Severa Flor</title>
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='-16 -16 32 32'><rect x='-16' y='-16' width='32' height='32' rx='7' fill='%23a51d2d'/><g fill='%23ffd23f'><circle cy='-7.5' r='5.5'/><circle cx='7.1' cy='-2.3' r='5.5'/><circle cx='4.4' cy='6.1' r='5.5'/><circle cx='-4.4' cy='6.1' r='5.5'/><circle cx='-7.1' cy='-2.3' r='5.5'/></g><circle r='4.5' fill='%232a0d12'/></svg>">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cabin:wght@500;700&family=Londrina+Solid:wght@900&display=swap">
@@ -21,15 +21,19 @@
   <div class="app">
     <main id="inicio" class="vista">
       <div id="portada">
-        <h1 class="letrero">La Ruleta</h1>
-        <button type="button" class="principal" id="irRuleta"><span>Jugar a la ruleta</span></button>
-        <p>Gira, di las palabras antes de que se acabe el tiempo y saca una carta. Con puntos.</p>
-        <button type="button" class="principal segundo" id="irMinis"><span>Solo minijuegos</span></button>
-        <p>Threeman, La botella, El cocodrilo y más. Sin ruleta ni puntos.</p>
+        <h1 class="letrero">Severa Flor</h1>
+        <button type="button" class="principal" data-juego="ruleta"><span>Jugar con la ruleta</span></button>
+        <div class="carta-menu">
+          <button type="button" data-juego="mazo"><b>Al mazo</b>Carta tras carta, sin palabras ni puntos</button>
+          <button type="button" data-juego="tres"><b>Tres tapadas</b>Escoge una sin saber qué dice</button>
+          <button type="button" data-juego="mano"><b>Mano secreta</b>Quédate tus cartas o mándaselas a otro</button>
+          <button type="button" data-juego="reyes"><b>La copa del rey</b>Ojo con sacar el cuarto rey</button>
+          <button type="button" data-juego="minis"><b>Solo minijuegos</b>Threeman, La botella y más</button>
+        </div>
         <button type="button" class="plano" data-hoja="hojaReglas">Ver las reglas</button>
       </div>
       <form id="formInicio" hidden>
-        <div class="armar-cab"><button type="button" class="plano" id="btnAtras">Atrás</button><h1 id="tituloArmar"></h1></div>
+        <div class="armar-cab"><button type="button" class="plano" id="btnAtras">Atrás</button><h1 id="tituloArmar"></h1><p id="comoSeJuega"></p></div>
         <fieldset>
           <legend>¿Quiénes juegan?</legend>
           <div class="fila">
@@ -39,7 +43,7 @@
           <ul id="jugadores" class="jugadores"></ul>
           <p class="nota" id="notaPicante">¿Alguien tiene pareja o no quiere cartas provocativas? Toca «Con picante» junto a su nombre y no le saldrán.</p>
         </fieldset>
-        <fieldset class="de-ruleta">
+        <fieldset data-ajuste="modo">
           <legend>¿Qué tan fuerte?</legend>
           <div class="modos">
             <label><input type="radio" name="modo" value="suave"><span><b>Suave</b>Sin besos ni prendas. Dado hasta 3.</span></label>
@@ -49,7 +53,7 @@
             <label><input type="radio" name="modo" value="muycaliente"><span><b>Muy caliente</b>Difícil y Caliente juntos, sin censura.</span></label>
           </div>
         </fieldset>
-        <fieldset class="de-ruleta">
+        <fieldset data-ajuste="meta">
           <legend>¿Hasta cuántos puntos?</legend>
           <div class="elegir">
             <label><input type="radio" name="meta" value="10"><span>10</span></label>
@@ -57,7 +61,7 @@
             <label><input type="radio" name="meta" value="0"><span>Sin límite</span></label>
           </div>
         </fieldset>
-        <fieldset>
+        <fieldset data-ajuste="baraja">
           <legend>¿Tienen baraja de cartas?</legend>
           <div class="elegir">
             <label><input type="radio" name="baraja" value="1"><span>Sí</span></label>
@@ -103,6 +107,22 @@
       <div class="respuestas" id="respuestas"></div>
     </main>
 
+    <main id="escoger" class="vista" hidden>
+      <h1 class="carta-quien" id="escTitulo"></h1>
+      <p id="escNota"></p>
+      <div class="esc-cartas" id="escCartas"></div>
+    </main>
+
+    <main id="reyes" class="vista" hidden>
+      <h1 class="carta-quien" id="reyTitulo"></h1>
+      <p id="reyVan"></p>
+      <div class="rey-mesa">
+        <div class="cartica" id="reyCarta"></div>
+        <div aria-live="polite"><h2 id="reyNombre"></h2><p id="reyRegla"></p></div>
+      </div>
+      <button class="principal" id="btnRey" type="button"><span></span></button>
+    </main>
+
     <main id="carta" class="vista" hidden>
       <h1 class="carta-quien" id="cartaQuien"></h1>
       <p class="deuda" id="deuda" hidden></p>
@@ -117,7 +137,10 @@
         <button id="btnMesa" type="button">Dejar en la mesa</button>
         <button id="btnOtra" type="button">Cambiar carta</button>
       </div>
-      <button class="principal" id="btnSiguiente" type="button"><span></span></button>
+      <div class="cierre">
+        <button class="principal segundo" id="btnNo" type="button" hidden><span></span></button>
+        <button class="principal" id="btnSiguiente" type="button"><span></span></button>
+      </div>
     </main>
 
     <main id="final" class="vista" hidden>
@@ -129,8 +152,8 @@
     </main>
 
     <nav class="pie" id="pie" hidden>
-      <button type="button" data-hoja="hojaMesa">Mesa <span id="numMesa"></span></button>
-      <button type="button" data-hoja="hojaPuntos">Puntos</button>
+      <button type="button" data-hoja="hojaMesa" id="btnVerMesa">Mesa <span id="numMesa"></span></button>
+      <button type="button" data-hoja="hojaPuntos" id="btnPuntos">Puntos</button>
       <button type="button" data-hoja="hojaReglas">Reglas</button>
       <button type="button" data-hoja="hojaPartida" id="btnPartida">Nueva partida</button>
     </nav>
@@ -151,8 +174,10 @@
       <p>Toca para cambiarlo. A quien diga «Sin picante» no le salen cartas provocativas.</p>
       <ul id="listaPicante" class="jugadores"></ul>
     </div>
-    <h3>Lo último que pasó</h3>
-    <ul id="listaHistorial" class="historial"></ul>
+    <div id="loUltimo">
+      <h3>Lo último que pasó</h3>
+      <ul id="listaHistorial" class="historial"></ul>
+    </div>
   </dialog>
 
   <dialog id="hojaPartida" aria-labelledby="t4">
@@ -160,7 +185,7 @@
     <button type="button" class="principal" id="btnReiniciar"><span>Nueva partida</span></button>
     <p>Los mismos jugadores y el mismo modo, todos desde 0.</p>
     <button type="button" class="principal segundo" id="btnAjustar"><span>Cambiar jugadores o modo</span></button>
-    <p>Vuelve al menú con los nombres puestos. Los puntos de esta partida se borran.</p>
+    <p>Vuelve al menú con los nombres puestos. Para cambiar de juego, toca «Atrás». Los puntos de esta partida se borran.</p>
   </dialog>
 
   <dialog id="hojaLista" aria-labelledby="t6">
@@ -194,6 +219,9 @@
 
   <dialog id="hojaReglas" aria-labelledby="t3">
     <div class="hoja-cab"><h2 id="t3">Cómo se juega</h2><button type="button" class="cerrar">Cerrar</button></div>
+    <h3>Formas de jugar</h3>
+    <dl id="formas"></dl>
+    <h3>La ruleta</h3>
     <p>Gira la ruleta y di las palabras que te pidan de esa categoría antes de que se acabe el tiempo. La primera va con la letra que salió; las demás, con la que quieras. Luego saca una carta: si las dijiste todas suele ser buena, si no, prepárate.</p>
     <h3>Si te faltan palabras</h3>
     <p>Tomas un trago por cada palabra que te faltó. Si eran 3 y dijiste 1, tomas 2. Aplica en todos los modos.</p>
@@ -244,6 +272,7 @@
   <script src="escenas.js"></script>
   <script src="logica.js"></script>
   <script src="minijuegos.js"></script>
+  <script src="modalidades.js"></script>
   <script src="juego.js"></script>
 </body>
 </html>

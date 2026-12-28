@@ -2,10 +2,11 @@ const $ = (id) => document.getElementById(id);
 const CLAVE = "la-ruleta-v2";
 const quieto = matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-let estado = { jugadores: [], turno: 0, modo: "completo", meta: 10, mesa: [], vistas: { si: [], no: [] }, historial: [], sonido: true, jugando: false, baraja: null, solo: false };
+let estado = { jugadores: [], turno: 0, modo: "completo", meta: 10, mesa: [], vistas: { si: [], no: [] }, historial: [], sonido: true, jugando: false, baraja: null, solo: false, juego: null, manos: null, mazoReyes: null };
 try { estado = { ...estado, ...JSON.parse(localStorage.getItem(CLAVE)) }; } catch {}
 // Partidas guardadas con la versión anterior, cuando las cartas eran imágenes
 estado.mesa.forEach((c) => { c.mazo ||= c.src.startsWith("No") ? "no" : "si"; });
+estado.juego ||= estado.solo ? "minis" : "ruleta"; // antes solo había esas dos
 const guardar = () => { try { localStorage.setItem(CLAVE, JSON.stringify(estado)); } catch {} };
 
 let actual = null;        // { letra, categoria, tiempo }
@@ -190,8 +191,12 @@ const fase = (nombre) => {
   document.querySelector('meta[name="theme-color"]').content = getComputedStyle(document.body).getPropertyValue("--fondo").trim();
 };
 function ver(vista, nombreFase) {
-  ["inicio", "ruleta", "reto", "carta", "final"].forEach((v) => { $(v).hidden = v !== vista; });
-  $("pie").hidden = vista !== "ruleta" && vista !== "carta";
+  ["inicio", "ruleta", "reto", "escoger", "reyes", "carta", "final"].forEach((v) => { $(v).hidden = v !== vista; });
+  $("pie").hidden = !["ruleta", "escoger", "reyes", "carta"].includes(vista);
+  // Sin puntos, esa hoja solo sirve para cambiar quién juega con picante
+  $("btnVerMesa").hidden = estado.juego === "reyes";
+  $("btnPuntos").hidden = !juego().puntos && (!juego().picante || !!TODOS());
+  $("btnPuntos").textContent = $("t2").textContent = juego().puntos ? "Puntos" : "Picante";
   fase(nombreFase);
   scrollTo(0, 0);
 }
@@ -203,7 +208,12 @@ function sortearEvento() {
 }
 
 function nuevoTurno() {
-  if (estado.solo) return turnoDeMinijuego();
+  $("btnNo").hidden = true;
+  if (estado.juego !== "ruleta") {
+    evento = rival = actual = null; deudas = [];
+    pintarMesa();
+    return TURNOS[estado.juego]();
+  }
   evento = sortearEvento();
   rival = evento === "duelo" ? azar(estado.jugadores.filter((j) => j !== jugador())) : null;
   actual = null; cambioUsado = false; cartaActual = null; deudas = [];
@@ -387,8 +397,7 @@ function irACarta(quien, buena) {
   $("cartaQuien").textContent = quien === TODOS() ? "Saquen carta" : `Carta para ${quien.nombre}`;
   $("deuda").hidden = !deudas.length;
   $("deuda").replaceChildren(...deudas.map((d) => crear("span", textoDeuda(d))));
-  const sigue = estado.jugadores[(estado.turno + 1) % estado.jugadores.length];
-  rotular("btnSiguiente", ganadorSiTermina() ? "Ver quién ganó" : enGrupo() ? `Sigue ${sigue.nombre}` : "Otra ronda");
+  rotular("btnSiguiente", ganadorSiTermina() ? "Ver quién ganó" : enGrupo() ? textoSigue() : "Otra ronda");
   ver("carta", buena ? "bien" : "mal");
   mostrarCarta();
 }
@@ -396,7 +405,10 @@ const TODOS = () => estado.jugadores.find((j) => j.nombre === "Todos");
 
 // La partida acaba al cerrar la vuelta, para que todos jueguen los mismos turnos. Si hay empate, sigue
 function ganadorSiTermina() {
-  if (estado.solo || !estado.meta || (estado.turno + 1) % estado.jugadores.length) return null;
+  if (estado.juego === "mano") {
+    return Object.values(estado.manos).some((m) => m.length) ? null : [...estado.jugadores].sort((x, y) => y.puntos - x.puntos)[0];
+  }
+  if (!juego().puntos || !estado.meta || (estado.turno + 1) % estado.jugadores.length) return null;
   const [a, b] = [...estado.jugadores].sort((x, y) => y.puntos - x.puntos);
   return a.puntos >= estado.meta && a.puntos !== b?.puntos ? a : null;
 }
@@ -404,15 +416,17 @@ function ganadorSiTermina() {
 function terminar(ganador) {
   estado.jugando = false;
   guardar();
-  $("ganador").textContent = enGrupo() ? `Ganó ${ganador.nombre}` : "¡Llegaron!";
-  $("premio").textContent = enGrupo() ? `${ganador.nombre} inventa la última penitencia y elige quién la hace.` : `Hicieron ${plural(ganador.puntos)}.`;
+  // En «Mano secreta» se juega hasta acabar las cartas y puede haber empate
+  const primeros = estado.jugadores.filter((j) => j.puntos === ganador.puntos).map((j) => j.nombre), empate = primeros.length > 1;
+  $("ganador").textContent = !enGrupo() ? "¡Llegaron!" : empate ? "Empate" : `Ganó ${ganador.nombre}`;
+  $("premio").textContent = empate ? `${lista(primeros)} hicieron ${plural(ganador.puntos)}. Inventan juntos la última penitencia.` : enGrupo() ? `${ganador.nombre} inventa la última penitencia y elige quién la hace.` : `Hicieron ${plural(ganador.puntos)}.`;
   pintarPuntos();
   ver("final", "bien");
   petalos(); melodia([523, 659, 784, 1047]);
 }
 
 function reiniciar() {
-  Object.assign(estado, { turno: 0, mesa: [], vistas: { si: [], no: [] }, historial: [] });
+  Object.assign(estado, { turno: 0, mesa: [], vistas: { si: [], no: [] }, historial: [], manos: null, mazoReyes: null });
   estado.jugadores.forEach((j) => { j.puntos = j.fallos = 0; });
   evento = null;
 }
@@ -422,7 +436,7 @@ function volverAlInicio() {
   estado.jugadores = estado.jugadores.filter((j) => j !== TODOS());
   guardar();
   ver("inicio", "mesa");
-  armar(estado.solo); // al menú, con lo que ya habían puesto
+  armar(estado.juego); // al menú, con lo que ya habían puesto
 }
 
 // Lo que cuesta la carta: vasitos, dado o una frase
@@ -488,7 +502,7 @@ function crearCarta({ mazo, tipo, n, orden = [], sin }) {
   el.append(crear("p", t.nombre, "tipo"), cuadro, cuerpo);
   // Las de besos y prendas sin castigo escrito también se pueden rechazar
   const libre = NEGARSE_GRATIS.includes(tipo);
-  const pena = libre && (!c.pena || /quier/.test(c.pena[0])) ? ["Si alguien no quiere, nadie toma", "Cambien la carta"] : c.pena;
+  const pena = libre && (!c.pena || /quier/.test(c.pena[0])) ? ["Si alguien no quiere, nadie toma", ["tres", "mano"].includes(estado.juego) ? "Toquen «Paso»" : "Cambien la carta"] : c.pena;
   if (pena) el.append(pintarPena(pena));
   return el;
 }
@@ -508,13 +522,17 @@ function enRuedo() {
   return [castigado.nombre, ...otros.map(([, nombre]) => nombre)].slice(0, 8);
 }
 
+// Qué cartas le pueden salir a «castigado».
+// Quien pidió «sin picante» solo saca tranquilas. Si no queda con quién hacer las picantes, tampoco salen
+function condiciones() {
+  const { modo, baraja, solo, jugadores } = estado;
+  const sin = jugadores.filter((j) => j.tranqui).length, quedan = jugadores.length - sin;
+  return { modo, baraja, solo, n: enRuedo().length, picantes: !sin ? undefined : castigado.tranqui || quedan < 2 ? 0 : quedan };
+}
+
 function mostrarCarta() {
-  const mazo = $("carta").dataset.mazo;
-  const { modo, baraja, solo } = estado, orden = enRuedo();
-  // Quien pidió «sin picante» solo saca tranquilas. Si no queda con quién hacer las picantes, tampoco salen
-  const sin = estado.jugadores.filter((j) => j.tranqui).map((j) => j.nombre), quedan = estado.jugadores.length - sin.length;
-  const picantes = sin.length && (castigado.tranqui || quedan < 2) ? 0 : sin.length ? quedan : undefined;
-  cartaActual = { ...(pedida || sacarCarta(mazo, { modo, baraja, solo, picantes, n: orden.length }, estado.vistas[mazo])), orden };
+  const mazo = $("carta").dataset.mazo, sin = estado.jugadores.filter((j) => j.tranqui).map((j) => j.nombre);
+  cartaActual = { ...(pedida || sacarCarta(mazo, condiciones(), estado.vistas[mazo])), orden: enRuedo() };
   pedida = null;
   if (!TRANQUILAS[mazo].includes(cartaActual.n) && sin.length) {
     // Se nombra al grupo más corto: los que no juegan estas cartas o los que sí
@@ -529,6 +547,7 @@ function mostrarCarta() {
   clearInterval(dadoT);
   $("btnDado").disabled = false;
   $("btnOtra").textContent = estado.solo ? "Ver la lista" : NEGARSE_GRATIS.includes(cartaActual.tipo) ? "Paso, otra carta" : "Cambiar carta";
+  $("btnOtra").hidden = !$("btnNo").hidden; // si la carta da puntos no se cambia: se cumple o se pasa
   $("btnDado").hidden = !!c.piramide || !!c.app;
   $("btnJugar").hidden = !c.app;
   $("btnPiramide").hidden = !c.piramide;
@@ -548,6 +567,7 @@ function acomodarCarta() {
   const naipe = $("naipe"), noCabe = () => document.documentElement.scrollHeight > innerHeight;
   encoger($("cartaQuien"), 20);
   encoger($("btnSiguiente").firstElementChild, 18);
+  encoger($("btnNo").firstElementChild, 18);
   $("deuda").querySelectorAll("span").forEach((s) => encoger(s, 13));
   naipe.classList.remove("compacta", "mini", "minima");
   naipe.classList.toggle("compacta", noCabe());
@@ -729,7 +749,8 @@ function pintarPuntos() {
     }));
   }
   // Se puede cambiar de opinión a mitad de la partida
-  $("picanteEnJuego").hidden = estado.solo || !!TODOS();
+  $("listaPuntos").hidden = $("loUltimo").hidden = !juego().puntos;
+  $("picanteEnJuego").hidden = !juego().picante || !!TODOS();
   $("listaPicante").replaceChildren(...estado.jugadores.map((j) => { const li = crear("li"); li.append(crear("span", j.nombre), botonPicante(j)); return li; }));
   $("listaHistorial").replaceChildren(...(estado.historial.length ? estado.historial : ["Aún no han jugado ninguna ronda."]).map((t) => crear("li", t)));
 }
@@ -744,7 +765,7 @@ function botonPicante(j) {
   return b;
 }
 function pintarJugadores() {
-  const hay = !armando; // en solo minijuegos no hay cartas picantes para nadie
+  const hay = !!JUEGOS[armando].picante; // si no salen cartas picantes, no se pregunta
   $("notaPicante").hidden = !hay || !estado.jugadores.length;
   $("jugadores").replaceChildren(...estado.jugadores.map((j, i) => {
     const li = crear("li"), b = crear("button", "×", "quitar");
@@ -756,19 +777,20 @@ function pintarJugadores() {
   }));
 }
 
-// Portada y menú para armar la partida. armando: true si van a jugar solo minijuegos
-let armando = false;
+// Portada y menú para armar la partida. armando: a qué van a jugar (clave de JUEGOS)
+let armando = "ruleta";
 function portada() {
   $("portada").hidden = false;
   $("formInicio").hidden = true;
   scrollTo(0, 0);
 }
-function armar(minis) {
-  armando = minis;
+function armar(cual) {
+  const { nombre, como, ajustes } = JUEGOS[armando = cual], minis = cual === "minis";
   $("portada").hidden = true;
   $("formInicio").hidden = false;
-  document.querySelectorAll(".de-ruleta").forEach((f) => { f.hidden = minis; });
-  $("tituloArmar").textContent = minis ? "Solo minijuegos" : "La ruleta";
+  document.querySelectorAll("[data-ajuste]").forEach((f) => { f.hidden = !ajustes.includes(f.dataset.ajuste); });
+  $("tituloArmar").textContent = nombre;
+  $("comoSeJuega").textContent = como;
   $("btnLista").hidden = !minis;
   rotular("btnEmpezar", minis ? "Jugar al azar" : "Empezar");
   pintarJugadores();
@@ -795,12 +817,14 @@ $("nombre").onkeydown = (e) => { if (e.key === "Enter") { e.preventDefault(); ag
 $("formInicio").onsubmit = (e) => {
   e.preventDefault();
   agregarJugador();
+  if (estado.jugadores.length < (JUEGOS[armando].minimo || 0)) return avisar(`Agreguen al menos ${JUEGOS[armando].minimo} nombres`);
   if (!estado.jugadores.length) estado.jugadores.push({ nombre: "Todos", puntos: 0, fallos: 0 });
   const datos = new FormData(e.target);
   estado.modo = datos.get("modo");
   estado.meta = +datos.get("meta");
   estado.baraja = datos.get("baraja") === "1";
-  estado.solo = armando;
+  estado.juego = armando;
+  estado.solo = armando === "minis";
   reiniciar();
   estado.jugando = true;
   guardar();
@@ -821,8 +845,7 @@ $("btnRevancha").onclick = otraVez;
 $("btnCambiar").onclick = volverAlInicio;
 $("btnOtra").onclick = () => (estado.solo ? abrirLista() : mostrarCarta());
 $("btnLista").onclick = () => { agregarJugador(); if ($("formInicio").reportValidity()) abrirLista(); };
-$("irRuleta").onclick = () => armar(false);
-$("irMinis").onclick = () => armar(true);
+document.querySelectorAll("[data-juego]").forEach((b) => { b.onclick = () => armar(b.dataset.juego); });
 $("btnAtras").onclick = portada;
 $("btnDado").onclick = tirarDado;
 $("hojaJuego").addEventListener("close", () => {
@@ -847,7 +870,8 @@ $("btnMesa").onclick = () => {
   $("btnMesa").disabled = true;
   guardar(); pintarMesa();
 };
-$("btnSiguiente").onclick = siguienteTurno;
+$("btnSiguiente").onclick = () => cerrarCarta(true);
+$("btnNo").onclick = () => cerrarCarta(false);
 $("btnSonido").onclick = () => { estado.sonido = !estado.sonido; guardar(); pintarSonido(); pitar(660, 0.1); };
 $("btnVaciar").onclick = () => { estado.mesa = []; guardar(); pintarMesa(); };
 $("btnReiniciar").onclick = () => { $("hojaPartida").close(); otraVez(); avisar("Partida nueva: todos en 0"); };
@@ -864,6 +888,7 @@ document.querySelectorAll("dialog").forEach((d) => {
 /* ---------- Arranque ---------- */
 dibujarRuedas();
 pintarSonido();
+$("formas").append(...Object.values(JUEGOS).flatMap(({ nombre, como }) => [crear("dt", nombre), crear("dd", como)]));
 document.querySelector(`[name="modo"][value="${estado.modo}"]`).checked = true;
 document.querySelector(`[name="meta"][value="${estado.meta}"]`).checked = true;
 if (estado.baraja !== null) document.querySelector(`[name="baraja"][value="${+estado.baraja}"]`).checked = true;

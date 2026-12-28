@@ -53,14 +53,15 @@ function piramide(n, pisos = PISOS[n]) {
 const pasosDe = (carta, orden) => (typeof carta.pasos === "function" ? carta.pasos(orden.length, orden) : carta.pasos);
 
 // Saca una carta sin repetir. `vistas` es la lista de números ya usados de ese mazo.
-// picantes: cuántos juegan esas cartas (0 = solo salen tranquilas). n: cuántos juegan. baraja: si tienen una a la mano. solo: nada más minijuegos, cada uno una vez
-function sacarCarta(mazo, { modo, n, baraja, solo, picantes = Infinity }, vistas) {
+// picantes: cuántos juegan esas cartas (0 = solo salen tranquilas). n: cuántos juegan. baraja: si tienen una a la mano. solo: nada más minijuegos, cada uno una vez. sinMinis: ninguno
+function sacarCarta(mazo, { modo, n, baraja, solo, sinMinis, picantes = Infinity }, vistas) {
   const m = MAZOS[mazo], { extra = {} } = MODOS[modo], peso = (t) => extra[t] ?? m.pesos[t];
   const todas = [];
   m.tipos.forEach(([tipo, a, b]) => {
     if (EXTRAS.includes(tipo) && !extra[tipo]) return;
     if (tipo === "baraja" && !baraja) return;
     if (solo && !MINIJUEGOS.includes(tipo)) return;
+    if (sinMinis && MINIJUEGOS.includes(tipo)) return;
     for (let i = a; i <= b; i++) {
       if (solo && CARTAS[mazo + i].escena !== mazo + i) continue;
       if (!TRANQUILAS[mazo].includes(i) && (!picantes || picantes < (CARTAS[mazo + i].min || 0))) continue;

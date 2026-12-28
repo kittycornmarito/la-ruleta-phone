@@ -1,6 +1,7 @@
 // Minijuegos que se juegan en la pantalla. Cada carta con "app" abre uno de estos en #hojaJuego.
 // Cada juego recibe (caja, orden): dónde pintar y los nombres de los que juegan, primero el de la carta.
 let alCerrar = []; // lo que hay que apagar si cierran la hoja a la mitad
+const NUM = ["", "A", "2", "3", "4", "5", "6", "7", "8", "9", "10", "J", "Q", "K"]; // la baraja
 const espera = (fn, ms) => { const t = setTimeout(fn, ms); alCerrar.push(() => clearTimeout(t)); return t; };
 const cada = (fn, ms) => { const t = setInterval(fn, ms); alCerrar.push(() => clearInterval(t)); return t; };
 const apagar = () => { alCerrar.forEach((f) => f()); alCerrar = []; };
@@ -281,7 +282,7 @@ const APPS = {
   },
 
   mayor(caja, orden, otra) {
-    const NUM = ["", "A", "2", "3", "4", "5", "6", "7", "8", "9", "10", "J", "Q", "K"], palos = Object.keys(PALOS);
+    const palos = Object.keys(PALOS);
     const una = (no) => azar([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13].filter((n) => n !== no));
     const naipe = crear("div", null, "cartica"), dice = aviso2("¿La que sigue es mayor o menor?"), dos = crear("div", null, "respuestas");
     let n = azar([5, 6, 7, 8, 9]), seguidos = 0;
