@@ -1,5 +1,5 @@
 // Formas de jugar. La ruleta y los minijuegos viven en juego.js; aquí están las que se juegan solo con cartas.
-// ajustes: qué se pregunta al empezar. picante: si salen cartas picantes. minimo: cuántos nombres hacen falta
+// ajustes: qué se pregunta al empezar. picante: si salen cartas picantes
 const JUEGOS = {
   ruleta: { nombre: "Con la ruleta", ajustes: ["modo", "meta", "baraja"], picante: true, puntos: true,
     como: "Gira, di las palabras antes de que se acabe el tiempo y saca una carta." },
@@ -7,15 +7,15 @@ const JUEGOS = {
     como: "En tu turno ves tres cartas, lees lo que hace cada una y usas la que quieras. Sin palabras ni puntos." },
   tres: { nombre: "Tres tapadas", ajustes: ["modo", "meta"], picante: true, puntos: true,
     como: "Hay tres cartas boca abajo. Destapa una sin saber qué es: si la cumples, ganas 1 punto." },
-  mano: { nombre: "Mano secreta", ajustes: ["modo"], picante: true, puntos: true, minimo: 2,
-    como: "Cada uno tiene cuatro cartas que nadie más ve. En tu turno te quedas una o se la mandas a alguien. Quien la cumple gana 1 punto; si no la cumple, el punto es de quien la mandó." },
+  mano: { nombre: "Mano secreta", ajustes: ["modo"], picante: true, puntos: true,
+    como: "Cada uno tiene unas cartas que nadie más ve: de seis si son pocos a tres si son muchos. En tu turno te quedas una o se la mandas a alguien. Quien la cumple gana 1 punto; si no la cumple, el punto es de quien la mandó." },
   reyes: { nombre: "La copa del rey", ajustes: [],
     como: "El celular es la baraja: cada número tiene su regla. Pongan un vaso vacío en el centro; quien saque el cuarto rey se lo toma." },
   minis: { nombre: "Solo minijuegos", ajustes: ["baraja"],
     como: "Escojan un minijuego de la lista o jueguen al azar." },
 };
 const juego = () => JUEGOS[estado.juego];
-const EN_MANO = 4;
+const enMano = () => { const n = estado.jugadores.length; return n < 3 ? 6 : n < 5 ? 5 : n < 7 ? 4 : 3; }; // a más gente, menos cartas
 
 const siguiente = () => estado.jugadores[(estado.turno + 1) % estado.jugadores.length];
 const textoSigue = () => (enGrupo() ? `Sigue ${siguiente().nombre}` : "Otra carta");
@@ -130,13 +130,13 @@ function turnoDeTres() {
 /* ---------- Mano secreta ---------- */
 let jugada = null; // { de, carta }: la carta que se está cumpliendo y quién la jugó
 const sacarParaMano = (mazo) => sacarCarta(mazo, { ...condiciones(), sinMinis: true }, estado.vistas[mazo]);
-const picante = (c) => !TRANQUILAS[c.mazo].includes(c.n);
+const picante = (c) => !esTranquila(c.mazo, c.n);
 
 function repartirManos() {
   estado.manos = {};
   estado.jugadores.forEach((j) => {
     castigado = j;
-    estado.manos[j.nombre] = Array.from({ length: EN_MANO }, (_, i) => sacarParaMano(i % 2 ? "no" : "si"));
+    estado.manos[j.nombre] = Array.from({ length: enMano() }, (_, i) => sacarParaMano(i % 2 ? "no" : "si"));
   });
 }
 function turnoDeMano() {
@@ -146,7 +146,7 @@ function turnoDeMano() {
   if (condiciones().picantes === 0) mano.forEach((c, i) => { if (picante(c)) mano[i] = sacarParaMano(c.mazo); });
   guardar();
   const ver_ = amarillo(`Soy ${j.nombre}, ver mis cartas`, () => verMano(j, mano));
-  pantallaEscoger(`Turno de ${j.nombre}`, [estado.historial[0], `Pásenle el celular. Tiene ${plural(j.puntos)} y le ${mano.length === 1 ? "queda 1 carta" : `quedan ${mano.length} cartas`}.`].filter(Boolean).join(". "), [dorso(mano.length), ver_]);
+  pantallaEscoger(`Turno de ${j.nombre}`, [estado.historial[0], `${sala && telefonoDe(j.nombre) ? "" : "Pásenle el celular. "}Tiene ${plural(j.puntos)} y le ${mano.length === 1 ? "queda 1 carta" : `quedan ${mano.length} cartas`}.`].filter(Boolean).join(". "), [dorso(mano.length), ver_]);
   encoger(ver_.firstElementChild, 18);
 }
 function dorso(cuantas) {
@@ -162,6 +162,7 @@ function dorso(cuantas) {
 }
 function verMano(j, mano) {
   pantallaEscoger("Tus cartas", "Toca una para leerla. Nadie más la ve todavía.", mano.map((c) => tira(c, () => leerCarta(j, mano, c))));
+  secreto = `${j.nombre} mira sus cartas`;
 }
 function leerCarta(j, mano, c) {
   const orden = enRuedo(), para = crear("div", null, "respuestas"), libre = NEGARSE_GRATIS.includes(c.tipo);
@@ -181,6 +182,7 @@ function leerCarta(j, mano, c) {
   para.append(boton("Me la quedo", j, otros.length > 4 || otros.length % 2 === 0 ? "si ancho" : "si"), ...otros.map((o) => boton(o.nombre, o)));
   para.classList.toggle("muchas", otros.length > 4);
   pantallaEscoger("¿Para quién?", "", [...textoDeCarta(c, orden, "Quien no quiera, pasa: nadie toma ni gana punto."), para, enlace("Ver las otras", () => verMano(j, mano))]);
+  secreto = `${j.nombre} mira sus cartas`;
 }
 
 // Botones de abajo de la carta: ¿la cumplió o no?
@@ -217,6 +219,13 @@ const REYES = [null,
   ["Preguntas", "Hazle una pregunta a alguien. Esa persona no responde: le pregunta a otro. Quien responda o se demore toma 1 trago."],
   ["Rey", ""],
 ];
+// Con dos no hay a quién escoger
+const REYES_DE_DOS = {
+  2: ["Para ti", (x) => `${x} toma 2 tragos.`],
+  6: ["Piedra, papel o tijera", (x) => `Juega contra ${x}. Quien pierda toma 1 trago.`],
+  8: ["Parceros", () => "Cada vez que uno tome, el otro también. Dura hasta que salga otro 8."],
+  12: ["Preguntas", (x) => `Hazle una pregunta a ${x}. No la responde: te hace otra. Quien responda o se demore toma 1 trago.`],
+};
 const numeroDe = (c) => (c % 13) + 1;
 const reyesEn = (cartas) => cartas.filter((c) => numeroDe(c) === 13).length;
 
@@ -240,11 +249,12 @@ function destaparRey() {
   const palo = Object.keys(PALOS)[Math.floor(carta / 13)], ultimo = n === 13 && quedan === 1;
   $("reyCarta").className = `cartica entra${/corazon|rombo/.test(palo) ? " roja" : ""}`;
   $("reyCarta").innerHTML = `<b>${NUM[n]}</b><svg viewBox="-16 -16 32 32" aria-hidden="true"><path d="${PALOS[palo]}"/></svg>`;
-  $("reyNombre").textContent = ultimo ? "¡El cuarto rey!" : REYES[n][0];
+  const deDos = estado.jugadores.length === 2 && REYES_DE_DOS[n];
+  $("reyNombre").textContent = ultimo ? "¡El cuarto rey!" : (deDos || REYES[n])[0];
   $("reyRegla").textContent = n === 10
     ? `${azar(FAMILIAS.flatMap((f) => f.categorias).filter((c) => c.nivel === 1 && !c.contiene)).nombre}. Por turnos, digan una sin repetir. Quien falle toma 1 trago.`
     : n === 13 ? (ultimo ? "El vaso del centro es tuyo. Si es mucho, repártelo con quien quiera ayudarte." : `Echa un poco de tu bebida en el vaso del centro. ${quedan === 2 ? "Falta 1 rey" : `Faltan ${quedan - 1} reyes`}.`)
-    : REYES[n][1];
+    : deDos ? deDos[1](siguiente().nombre) : REYES[n][1];
   pitar(520, 0.08, 0, 0.12, "triangle"); vibrar(ultimo ? [80, 50, 200] : 20);
   rotular("btnRey", ultimo ? "Terminar" : textoSigue());
   $("btnRey").onclick = () => {

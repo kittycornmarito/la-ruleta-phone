@@ -1,5 +1,6 @@
 // Reglas del juego, sin tocar la pantalla.
 const ALFABETO = "ABCDEFGHIJKLMNOPQRSTUVWXYZ".split("");
+const plural = (n, que = "punto") => `${n} ${que}${n === 1 ? "" : "s"}`;
 const azar = (lista) => lista[Math.floor(Math.random() * lista.length)];
 
 FAMILIAS.forEach((f, i) => {
@@ -50,12 +51,22 @@ function piramide(n, pisos = PISOS[n]) {
 }
 
 // Las cartas de grupo se escriben para los que estén jugando: de 3 a 8.
-const pasosDe = (carta, orden) => (typeof carta.pasos === "function" ? carta.pasos(orden.length, orden) : carta.pasos);
+function pasosDe(carta, orden) {
+  if (orden.length === 2 && DE_DOS[carta.escena]) return DE_DOS[carta.escena](orden[1]);
+  const pasos = typeof carta.pasos === "function" ? carta.pasos(orden.length, orden) : carta.pasos;
+  if (orden.length !== 2 || carta.propia) return pasos;
+  // «Elige a alguien. Esa persona…» sobra: ya se sabe quién es
+  return (pasos[0] === "Elige a alguien." && /^Esa persona/.test(pasos[1]) ? pasos.slice(1) : pasos).map((p) => paraDos(p, orden[1]));
+}
+
+// Las que inventó la gente para esta partida: { mazo, n, tipo }. Las pone registrarPropias()
+let propias = [];
+const esTranquila = (mazo, n) => (n > 1000 ? !CARTAS[mazo + n].picante : TRANQUILAS[mazo].includes(n));
 
 // Saca una carta sin repetir. `vistas` es la lista de números ya usados de ese mazo.
 // picantes: cuántos juegan esas cartas (0 = solo salen tranquilas). n: cuántos juegan. baraja: si tienen una a la mano. solo: nada más minijuegos, cada uno una vez. sinMinis: ninguno
 function sacarCarta(mazo, { modo, n, baraja, solo, sinMinis, picantes = Infinity }, vistas) {
-  const m = MAZOS[mazo], { extra = {} } = MODOS[modo], peso = (t) => extra[t] ?? m.pesos[t];
+  const m = MAZOS[mazo], { extra = {} } = MODOS[modo], peso = (t) => extra[t] ?? m.pesos[t] ?? Math.min(60, 12 * propias.length); // entre más inventen, más salen
   const todas = [];
   m.tipos.forEach(([tipo, a, b]) => {
     if (EXTRAS.includes(tipo) && !extra[tipo]) return;
@@ -68,6 +79,8 @@ function sacarCarta(mazo, { modo, n, baraja, solo, sinMinis, picantes = Infinity
       if ((modo !== "suave" || m.suaves.includes(i)) && n >= (CARTAS[mazo + i].min || 0)) todas.push({ tipo, n: i });
     }
   });
+  const nuestras = solo ? [] : propias.filter((p) => p.mazo === mazo && (p.tipo === "propia" || (modo !== "suave" && picantes)));
+  todas.push(...nuestras.map(({ tipo, n: i }) => ({ tipo, n: i })));
   let libres = todas.filter((c) => !vistas.includes(c.n));
   if (!libres.length) { vistas.splice(0, Infinity, ...vistas.filter((v) => !todas.some((c) => c.n === v))); libres = todas; }
   const tipos = [...new Set(libres.map((c) => c.tipo))];

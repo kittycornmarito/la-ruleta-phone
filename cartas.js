@@ -1,6 +1,6 @@
 // Las cartas. Cada fila: qué números de cada mazo son, dibujo, título, pasos y extras.
 // Extras: pena [texto, cuánto] (un número de tragos, "dado", o una frase),
-//         min 3 (cuántos hacen falta para que salga), dados 2 (se tiran dos dados normales),
+//         min 3 (cuántos hacen falta para que salga; los de las demás están en MINIMOS), dados 2 (se tiran dos dados normales),
 //         dura "4 turnos", marcas "contra guarda cuando", dado (se tira al cumplirla), mesa (se deja a la vista).
 // Los pasos pueden ser una función (n, o): n = cuántos juegan (3 a 8) y o = sus nombres revueltos; o[0] es de quien es la carta.
 // colores: fondo, sombra, luz, tinta y, si hace falta, otro tono para lo rojo
@@ -40,8 +40,8 @@ const LISTA_CARTAS = [
   /* Jueguito */
   ["si1", "pregunta", "Verdad o reto", ["Elige a alguien y pregúntale: ¿verdad o reto?", "Tú le haces la pregunta o le pones el reto."], { pena: ["Si no cumple", "dado"] }],
   ["si2 no2", "puerta", "7 minutos en el paraíso", ["Elige a alguien que quiera ir contigo.", "Se van solos a otro cuarto durante 7 minutos."]],
-  ["si3", "verdades", "Dos verdades y una mentira", ["Di tres cosas sobre ti: dos ciertas y una falsa.", "Gana el primero que adivine la mentira.", "Reparte 8 tragos entre los que no adivinaron."]],
-  ["si4", "mentiras", "Dos mentiras y una verdad", ["Di tres cosas sobre ti: dos falsas y una cierta.", "Gana el primero que adivine la verdad.", "Reparte 8 tragos entre los que no adivinaron."]],
+  ["si3", "verdades", "Dos verdades y una mentira", (n) => ["Di tres cosas sobre ti: dos ciertas y una falsa.", "Gana el primero que adivine la mentira.", `Reparte ${plural(Math.min(8, 2 * (n - 1)), "trago")} entre los que no adivinaron.`]],
+  ["si4", "mentiras", "Dos mentiras y una verdad", (n) => ["Di tres cosas sobre ti: dos falsas y una cierta.", "Gana el primero que adivine la verdad.", `Reparte ${plural(Math.min(8, 2 * (n - 1)), "trago")} entre los que no adivinaron.`]],
   ["si5", "dado", "El número más alto", ["Todos tiran el dado. Si hay empate, repiten los empatados.", "Quien saque el más alto no toma durante 1 turno."], { dado: 1 }],
   ["si6 no3", "nota", "Baile con cuenta", ["Haz un baile erótico. Tú decides qué prendas te quitas.", "Al terminar, toma 1 trago por cada prenda que te quede puesta."]],
   ["si7", "megafono", "Cultura chupística", ["Elige un tema, por ejemplo marcas de cerveza.", "Por turnos y con ritmo de palmas, cada uno dice algo del tema."], { dura: "una ronda", pena: ["Quien repita o se demore", 1] }],
@@ -344,3 +344,83 @@ const CARTAS = {};
 LISTA_CARTAS.forEach(([ids, dibujo, titulo, pasos, extra = {}]) => {
   ids.split(" ").forEach((id) => { CARTAS[id] = { escena: ids.split(" ")[0], dibujo, titulo, pasos, ...extra }; });
 });
+
+/* ---------- Según cuántos juegan ---------- */
+// Cartas que con menos gente no tienen sentido: ni salen ni aparecen en las listas
+const MINIMOS = {
+  3: "si2 no2 si10 si17 si33 si34 si63 si64 si68 si69 si71 si76 si77 si78 si99 si101 si111 si114 si117 si120 si121 si157 si168 " +
+    "no4 no5 no6 no7 no10 no28 no54 no56 no59 no60 no71 no72 no76 no77 no85 no86 no87 no94 no102 no109 no126 no129 no132 no135 no136 no175 no183",
+};
+Object.entries(MINIMOS).forEach(([n, ids]) => ids.split(" ").forEach((id) => { CARTAS[id].min = Math.max(+n, CARTAS[id].min || 0); }));
+
+// Con dos no hay a quién elegir: el texto nombra directamente a la otra persona. x es su nombre.
+// Estas se escriben aparte porque cambian de verdad; las demás las adapta paraDos()
+const DE_DOS = {
+  si1: (x) => [`Pregúntale a ${x}: ¿verdad o reto?`, "Tú le haces la pregunta o le pones el reto."],
+  si12: (x) => [`${x} hace los retos que te salgan a ti.`],
+  si119: (x) => ["Tira el dado y tapa la pantalla. Di qué salió: verdad o mentira.", `${x} dice si te cree. Muestra el dado.`, "Háganlo tres veces cada uno."],
+  si159: (x) => [`Con ${x}, si quiere.`, "Acuerden al oído qué van a hacer juntos cuando se acabe la fiesta."],
+  si3: (x) => ["Di tres cosas sobre ti: dos ciertas y una falsa.", `${x} tiene un intento para adivinar la mentira.`, "Si falla, toma 2 tragos. Si acierta, los tomas tú."],
+  si4: (x) => ["Di tres cosas sobre ti: dos falsas y una cierta.", `${x} tiene un intento para adivinar la verdad.`, "Si falla, toma 2 tragos. Si acierta, los tomas tú."],
+  si9: (x) => [`Hazle una pregunta a ${x}.`, "No la responde: te hace otra pregunta. Sigan hasta que alguien falle."],
+  si13: (x) => [`Ponte espalda con espalda con ${x}.`, "Cuenten hasta tres y giren la cabeza a un lado.", "¿Se miran? Beso. ¿Miran a lados distintos? Un trago cada uno."],
+  si39: (x) => [`${x} te cuida cuando estés muy tomadx.`, "Desde ahora toma solo la mitad de lo que le toque."],
+  si41: (x) => [`Guárdala y ofrécele un beso a ${x} cuando quieras.`, "Puede decir que no, pero le cuesta."],
+  si46: (x) => ["Elige una carta que ya haya salido.", `Decide si la cumples tú o la cumple ${x}.`],
+  si57: (x) => [`Bésate al menos 5 segundos con ${x}.`],
+  si62: (x) => [`Quítale una prenda a ${x} usando solo la boca.`],
+  si67: (x) => ["Tira el dado y toma esa cantidad.", `${x} se quita ese mismo número de prendas.`, "Si no quiere, toma el doble que tú."],
+  si72: (x) => ["Tira el dado.", `${x} toma esa cantidad, máximo 3 tragos.`],
+  si80: (x) => [`Dile a ${x} qué prenda se quita.`, "Tiene que lograrlo sin quitarse otra del todo."],
+  si89: (x) => [`Pon una canción lenta y baila con ${x}.`, "No dejen espacio entre los dos hasta que acabe el coro."],
+  si93: (x) => ["Bajen la luz.", `Nadie toma con su propia mano: tú le das a ${x} y ${x} te da a ti, mirándose a los ojos.`],
+  si97: (x) => [`Cuando ${x} falle, le agregas un castigo: un reto o hasta 2 tragos.`],
+  si98: (x) => [`Hazle a ${x} la pregunta que nadie se atreve a hacer.`, "Respondan los dos con la verdad."],
+  si108: (x) => [`Cuéntale a ${x} la noche que tendrían ustedes dos.`, "Te califica del 1 al 10. Con 8 o más, te debe un beso."],
+  si116: (x) => [`Juega contra ${x}. Quien pierda toma.`, "Sigan hasta que alguien gane tres veces."],
+  si134: () => ["Destapa una carta. Di si la siguiente será mayor o menor.", "Si aciertas tres seguidas, manda 3 tragos.", "Si fallas, tomas y pasa el turno. Jueguen dos veces cada uno."],
+  si138: (x) => ["Cada uno se pone una carta en la frente sin mirarla.", `Viendo la de ${x}, decide si te quedas o te retiras, y ${x} igual. Quien se retira toma 1.`, "Si se quedan los dos, destapen: pierde la más baja."],
+  si152: (x) => [`Con ${x}, si quiere.`, "Dense un beso de 1 minuto entero, con las manos en la cintura del otro.", "Pongan un cronómetro."],
+  no58: (x) => [`Hazle un baile erótico a ${x}.`],
+  no67: (x) => [`Finge un orgasmo junto a ${x}.`],
+  no70: (x) => [`Besa a ${x} mientras imitan, con ropa, su posición favorita.`],
+  no75: (x) => [`${x} dice cuántos segundos.`, "Bésense durante ese tiempo."],
+  no31: (x) => [`Siéntate encima de ${x}.`],
+  no79: (x) => [`Muérdele el labio a ${x}, suave.`],
+  no88: (x) => [`Intercambia una prenda con ${x}.`],
+  no98: (x) => [`${x} te muerde la oreja, suave, durante 5 segundos, si quiere.`],
+  no99: (x) => ["Di en qué parte del cuerpo te derrites.", `Si los dos quieren, ${x} te besa ahí.`],
+  no93: (x) => ["Quédate sin moverte durante 1 minuto.", `${x} te dice cosas al oído para hacerte reír, sin tocarte.`],
+  no95: (x) => [`${x} elige el texto más aburrido que encuentre.`, "Léelo en voz alta con tu voz más sexy."],
+  no105: (x) => ["Elige un contacto de tu celular.", `${x} te dicta el mensaje. Mándalo sin explicar nada.`],
+  no107: (x) => [`Le sirves los tragos a ${x} y dices «a la orden, mi amor» cada vez.`],
+  no112: (x) => [`${x} te dibuja algo con labial o delineador, donde quiera.`, "No te lo quitas hasta el final."],
+  no123: (x) => ["Di algo que nunca has hecho en la cama y te da curiosidad.", `Di también si te animarías con ${x}.`],
+  no165: (x) => ["Escoge una canción.", "Quítate prendas al ritmo, hasta donde tú quieras.", `Pídele a ${x} que te ayude con la última.`],
+  no169: (x) => ["Di qué juguete o qué juego te gustaría probar en la cama.", `Di también si invitarías a ${x}.`],
+  no170: (x) => [`Gímele al oído a ${x} durante 15 segundos, si quiere.`, "Tiene que quedarse serio."],
+  no173: (x) => ["Haz tu pose más sexy y quédate así 20 segundos.", `Nadie saca el celular. ${x} te dice qué es lo que más le gusta.`],
+  no174: (x) => [`Métete debajo de una cobija con ${x} durante 3 minutos, si quiere.`],
+  no177: (x) => [`Graba 15 segundos contando lo que le harías a ${x}.`, "Si quiere, pónselo al oído.", "Bórralo enseguida."],
+  no179: (x) => [`${x}, si quiere, sube la mano muy despacio por tu pierna.`, "Tú dices «sigue» o «ahí».", "Mírense a los ojos hasta que alguien pare."],
+};
+const CAMBIOS_DE_DOS = [
+  [/^Elige a alguien que quiera y que se acueste\./, "$X se acuesta, si quiere."],
+  [/^Elige a alguien que quiera acariciarte\./, "$X te acaricia, si quiere."],
+  [/^Elige a alguien que quiera jugar contigo\./, "Juega con $X, si quiere."],
+  [/^Elige a alguien que quiera\./, "Con $X, si quiere."],
+  [/^Elige a (alguien|una persona)\. (Esa persona|Se)/, (_, a, b) => (b === "Se" ? "$X se" : "$X")],
+  [/^Elige a (alguien|una persona)\. /, "Con $X. "], [/^Elige a (alguien|una persona)\.$/, "Le toca a $X."],
+  [/^Elige a alguien y /, "Con $X: "], [/^Elige a alguien\./, "Le toca a $X."],
+  [/^Reta a alguien\. Los dos/, "Tú y $X"], [/^Reta a alguien/, "Reta a $X"],
+  [/(Tú|tú) y alguien que quiera/g, "$1 y $X (si quiere)"], [/Con alguien que quiera,/, "Con $X, si quiere,"],
+  [/^Alguien que quiera/, "$X, si quiere,"], [/^Alguien( que tú elijas| del grupo)?(?= )/, "$X"],
+  [/( a| con| de) alguien que quiera/g, "$1 $X (si quiere)"], [/Si alguien se anima/, "Si $X se anima"],
+  [/([Aa]|[Cc]on|[Dd]e|[Qq]ue) (alguien del grupo|otra persona|alguien)(?= |\.|,)/g, "$1 $X"],
+  [/^Esa persona/, "$X"], [/^Otra persona|^El grupo|^Los demás te dan/, (m) => (/dan/.test(m) ? "$X te da" : "$X")],
+  [/ al grupo/g, " a $X"], [/ el grupo/g, " $X"], [/ del grupo/g, " entre los dos"],
+  [/^(Durante 2 minutos )?todos te preguntan/i, (_, a = "") => `${a}$X te pregunta`], [/te pregunta lo que quieran/, "te pregunta lo que quiera"],
+];
+function paraDos(texto, x) {
+  return CAMBIOS_DE_DOS.reduce((t, [busca, pone]) => t.replace(busca, pone), texto).replaceAll("$X", x);
+}

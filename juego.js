@@ -2,12 +2,12 @@ const $ = (id) => document.getElementById(id);
 const CLAVE = "la-ruleta-v2";
 const quieto = matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-let estado = { jugadores: [], turno: 0, modo: "completo", meta: 10, mesa: [], vistas: { si: [], no: [] }, historial: [], sonido: true, jugando: false, baraja: null, solo: false, juego: null, manos: null, mazoReyes: null, camino: null, bus: null, torneo: null };
+let estado = { jugadores: [], turno: 0, modo: "completo", meta: 10, mesa: [], vistas: { si: [], no: [] }, historial: [], sonido: true, jugando: false, baraja: null, solo: false, juego: null, manos: null, mazoReyes: null, camino: null, bus: null, torneo: null, tablero: "normal", propias: [] };
 try { estado = { ...estado, ...JSON.parse(localStorage.getItem(CLAVE)) }; } catch {}
 // Partidas guardadas con la versión anterior, cuando las cartas eran imágenes
 estado.mesa.forEach((c) => { c.mazo ||= c.src.startsWith("No") ? "no" : "si"; });
 estado.juego ||= estado.solo ? "minis" : "ruleta"; // antes solo había esas dos
-const guardar = () => { try { localStorage.setItem(CLAVE, JSON.stringify(estado)); } catch {} };
+const guardar = () => { if (sala) { guardarEnSala(); if (!sala.creador) return; } try { localStorage.setItem(CLAVE, JSON.stringify(estado)); } catch {} };
 
 let actual = null;        // { letra, categoria, tiempo }
 let cambioUsado = false;
@@ -124,7 +124,6 @@ function pintarCasilla(nombre) {
   if (actual) repetir(casilla, "t-cae");
 }
 
-const plural = (n, que = "punto") => `${n} ${que}${n === 1 ? "" : "s"}`;
 const enGrupo = () => estado.jugadores.length > 1;
 const cuantas = () => MODOS[estado.modo].palabras[actual.categoria.nivel];
 const valor = () => actual.categoria.nivel * (evento === "doble" ? 2 : 1);
@@ -193,8 +192,10 @@ const fase = (nombre) => {
   document.querySelector('meta[name="theme-color"]').content = getComputedStyle(document.body).getPropertyValue("--fondo").trim();
 };
 function ver(vista, nombreFase) {
-  ["inicio", "ruleta", "reto", "escoger", "reyes", "carta", "final"].forEach((v) => { $(v).hidden = v !== vista; });
-  $("pie").hidden = !["ruleta", "escoger", "reyes", "carta"].includes(vista);
+  secreto = null;
+  ["inicio", "ruleta", "reto", "escoger", "reyes", "carta", "final", "espera"].forEach((v) => { $(v).hidden = v !== vista; });
+  $("pie").hidden = !["ruleta", "escoger", "reyes", "carta"].includes(vista) && !(sala && ["espera", "final"].includes(vista));
+  $("enVivo").hidden = true;
   // Sin puntos, esa hoja solo sirve para cambiar quién juega con picante
   $("btnVerMesa").hidden = ["reyes", "bus", "torneo"].includes(estado.juego);
   $("btnPuntos").hidden = !juego().puntos && (!juego().picante || !!TODOS());
@@ -210,6 +211,7 @@ function sortearEvento() {
 }
 
 function nuevoTurno() {
+  if (pasarTurno()) return; // en una sala, el turno se va al celular de quien juega
   $("btnNo").hidden = true;
   if (estado.juego !== "ruleta") {
     evento = rival = actual = null; deudas = [];
@@ -317,7 +319,7 @@ function empezarReto() {
   ver("reto", "reto");
   if (papa) {
     $("retoQuien").textContent = `Empieza ${j.nombre}`;
-    $("retoModo").textContent = "Di una y pasa el celular. No se puede repetir. Cuando explote, toca quién lo tenía.";
+    $("retoModo").textContent = `Di una y ${sala ? "sigue el de al lado" : "pasa el celular"}. No se puede repetir. Cuando explote, ${sala ? "toquen a quien le tocaba" : "toca quién lo tenía"}.`;
     responder([]);
     contar(20 + Math.random() * 25, () => {
       fase("urgente");
@@ -439,6 +441,7 @@ function volverAlInicio() {
   estado.jugadores = estado.jugadores.filter((j) => j !== TODOS());
   guardar();
   ver("inicio", "mesa");
+  sumarGente();
   armar(estado.juego); // al menú, con lo que ya habían puesto
 }
 
@@ -491,6 +494,7 @@ function crearCarta({ mazo, tipo, n, orden = [], sin }) {
   const c = CARTAS[mazo + n], t = TIPOS[tipo], textos = pasosDe(c, orden);
   const el = crear("article", null, "lamina");
   t.colores.split(" ").forEach((color, i) => el.style.setProperty(`--c${i + 1}`, color));
+  el.dataset.carta = JSON.stringify({ mazo, tipo, n, orden, sin }); // con esto otro celular la dibuja igual
   const cuadro = crear("div", null, "cuadro");
   cuadro.innerHTML = `<svg class="fondo" viewBox="0 0 240 160" preserveAspectRatio="xMidYMax slice" aria-hidden="true">${FONDOS[tipo]}</svg>` +
     `<svg class="dibujo" viewBox="0 -8 240 168" preserveAspectRatio="xMidYMax meet" aria-hidden="true">${ESCENAS[c.escena]()}</svg>`;
@@ -514,13 +518,7 @@ const SOL = Array.from({ length: 10 }, (_, i) => `<path d="${petalo(i * 36, 14, 
 // Quiénes juegan las cartas de grupo: primero el de la carta y luego los demás revueltos, hasta 8.
 // Sin nombres no se sabe cuántos son, y esas cartas no salen
 function enRuedo() {
-  if (TODOS() && !estado.solo) return [];
-  if (estado.solo) {
-    // Para probar con poca gente se completan 4 puestos
-    const nombres = estado.jugadores.map((j) => j.nombre);
-    for (let i = 2; nombres.length < 4; i++) if (!nombres.includes(`Jugador ${i}`)) nombres.push(`Jugador ${i}`);
-    return [castigado.nombre, ...nombres.filter((n) => n !== castigado.nombre)].slice(0, 8);
-  }
+  if (TODOS()) return [];
   const otros = estado.jugadores.filter((j) => j !== castigado).map((j) => [Math.random(), j.nombre]).sort((a, b) => a[0] - b[0]);
   return [castigado.nombre, ...otros.map(([, nombre]) => nombre)].slice(0, 8);
 }
@@ -537,7 +535,7 @@ function mostrarCarta() {
   const mazo = $("carta").dataset.mazo, sin = estado.jugadores.filter((j) => j.tranqui).map((j) => j.nombre);
   cartaActual = { ...(pedida || sacarCarta(mazo, condiciones(), estado.vistas[mazo])), orden: pedida?.orden || enRuedo() };
   pedida = null;
-  if (!TRANQUILAS[mazo].includes(cartaActual.n) && sin.length) {
+  if (!esTranquila(mazo, cartaActual.n) && sin.length) {
     // Se nombra al grupo más corto: los que no juegan estas cartas o los que sí
     const con = estado.jugadores.filter((j) => !j.tranqui && j !== castigado).map((j) => j.nombre);
     cartaActual.sin = sin.length <= con.length ? `No escojan a ${lista(sin, " ni a ")}: sin picante.` : `Solo con ${lista(con)}. Los demás, sin picante.`;
@@ -614,9 +612,25 @@ function tirarDado() {
   const dobles = CARTAS[cartaActual.mazo + cartaActual.n].dados === 2;
   const caras = dobles ? 6 : MODOS[estado.modo].caras;
   let quedan = quieto ? 1 : 8;
-  $("dado").toggleAttribute("hidden", false);
   $("btnDado").disabled = true;
   clearInterval(dadoT);
+  const cuadro = $("naipe").querySelector(".cuadro"), carta = cartaActual;
+  // Con seis caras y el dibujo a la vista, rueda un cubo de verdad sobre la carta
+  if (!dobles && caras === 6 && !quieto && cuadro?.clientHeight > 90 && !$("naipe").classList.contains("mini")) {
+    const n = 1 + Math.floor(Math.random() * 6);
+    $("dado").toggleAttribute("hidden", true);
+    lanzarDado(cuadro, n).then(() => {
+      if (carta !== cartaActual || $("carta").hidden) return;
+      pintarDado([n], caras);
+      $("dado").toggleAttribute("hidden", false);
+      $("btnDado").disabled = false;
+      vibrar(30);
+      repetir($("dado"), "t-cae");
+    });
+    return;
+  }
+  $("dado").toggleAttribute("hidden", false);
+  if (!quieto) $("dado").animate([{ translate: "-120px -90px", rotate: "-540deg" }, { translate: "-40px 0", rotate: "-200deg", offset: 0.45 }, { translate: "-18px -26px", rotate: "-90deg", offset: 0.65 }, { translate: "0 0", rotate: "0deg" }], { duration: 600, easing: "ease-out" });
   dadoT = setInterval(() => {
     const valores = Array.from({ length: dobles ? 2 : 1 }, () => 1 + Math.floor(Math.random() * caras));
     pintarDado(valores, caras);
@@ -675,10 +689,10 @@ function avisar(texto) {
   avisoT = setTimeout(() => $("aviso").classList.remove("ver"), 3500);
 }
 
-function petalos() {
+function petalos(donde = document.body) {
   if (quieto || !document.body.animate) return;
   const caja = crear("div", null, "confeti");
-  document.body.append(caja);
+  donde.append(caja);
   setTimeout(() => caja.remove(), 2200);
   for (let i = 0; i < 30; i++) {
     const p = crear("i", null, "petalo");
@@ -707,11 +721,15 @@ function turnoDeMinijuego() {
   mostrarCarta();
 }
 function abrirLista() {
+  // Solo los que se pueden jugar con los que hay
+  const cuantos = estado.jugadores.length;
+  let faltan = 0;
   $("listaMini").replaceChildren(...MINIJUEGOS.flatMap((tipo) => {
     const ul = crear("ul", null, "minis");
     MAZOS.si.tipos.filter(([t]) => t === tipo).forEach(([, a, b]) => rango(a, b).forEach((n) => {
       const c = CARTAS[`si${n}`];
       if (c.escena !== `si${n}`) return;
+      if ((c.min || 0) > cuantos) { faltan++; return; }
       const li = crear("li"), boton = crear("button", c.titulo);
       boton.type = "button";
       boton.onclick = () => {
@@ -725,8 +743,9 @@ function abrirLista() {
       li.append(boton);
       ul.append(li);
     }));
-    return [crear("h3", TIPOS[tipo].nombre), ul];
+    return ul.children.length ? [crear("h3", TIPOS[tipo].nombre), ul] : [];
   }));
+  if (faltan) $("listaMini").append(crear("p", `Con más jugadores salen otros ${faltan}.`, "nota-lista"));
   $("hojaLista").showModal();
 }
 
@@ -779,6 +798,7 @@ function pintarJugadores(entra) {
     b.onclick = () => {
       estado.jugadores = estado.jugadores.filter((o) => o !== j);
       guardar();
+      recomendar();
       quitarFila(li, () => { $("notaPicante").hidden = !hay || !estado.jugadores.length; });
     };
     fila.append(crear("span", j.nombre), ...(hay ? [botonPicante(j)] : []), b);
@@ -786,6 +806,7 @@ function pintarJugadores(entra) {
     return li;
   }));
   if (entra) abrirFila($("jugadores").lastElementChild);
+  recomendar();
 }
 
 // Portada y menú para armar la partida. armando: a qué van a jugar (clave de JUEGOS)
@@ -793,6 +814,7 @@ let armando = "ruleta";
 function portada() {
   $("portada").hidden = false;
   $("formInicio").hidden = true;
+  sumarGente();
   scrollTo(0, 0);
 }
 function armar(cual) {
@@ -805,9 +827,30 @@ function armar(cual) {
   $("btnLista").hidden = !minis;
   rotular("btnEmpezar", minis ? "Jugar al azar" : "Empezar");
   pintarJugadores();
-  moverPastillas(false);
+  $("ajustePropias").hidden = !JUEGOS[cual].picante;
+  pintarAjustePropias();
   scrollTo(0, 0);
 }
+
+const MINIMO = 2;
+function faltaGente() {
+  if (estado.jugadores.length >= MINIMO) return false;
+  sacudir($("nombre").parentElement);
+  avisar(`Agreguen al menos ${MINIMO} nombres`);
+  return true;
+}
+// Mientras no escojan otra cosa, el tablero y la meta se acomodan a cuántos son, para que nadie espere de más
+const tocados = new Set();
+function recomendar() {
+  const n = estado.jugadores.length, pon = (que, valor) => { if (!tocados.has(que)) document.querySelector(`[name="${que}"][value="${valor}"]`).checked = true; };
+  $("notaCuantos").hidden = n < 2 || n > 3;
+  $("notaCuantos").textContent = `Con ${n} no salen las cartas ni los minijuegos que necesitan más gente.`;
+  if (n < MINIMO) return;
+  pon("tablero", n > 7 ? "corto" : n > 3 ? "normal" : "largo");
+  pon("meta", n > 6 ? 5 : 10);
+  moverPastillas(true);
+}
+document.addEventListener("change", (e) => { if (["tablero", "meta"].includes(e.target.name)) tocados.add(e.target.name); });
 
 function agregarJugador() {
   const nombre = $("nombre").value.trim();
@@ -829,13 +872,15 @@ $("nombre").onkeydown = (e) => { if (e.key === "Enter") { e.preventDefault(); ag
 $("formInicio").onsubmit = (e) => {
   e.preventDefault();
   agregarJugador();
-  if (estado.jugadores.length < (JUEGOS[armando].minimo || 0)) { sacudir($("nombre").parentElement); return avisar(`Agreguen al menos ${JUEGOS[armando].minimo} nombres`); }
-  if (!estado.jugadores.length) estado.jugadores.push({ nombre: "Todos", puntos: 0, fallos: 0 });
+  if (faltaGente()) return;
   const datos = new FormData(e.target);
   estado.modo = datos.get("modo");
   estado.meta = +datos.get("meta");
+  estado.tablero = datos.get("tablero");
   estado.baraja = datos.get("baraja") === "1";
   estado.juego = armando;
+  estado.propias = JUEGOS[armando].picante && datos.get("propias") !== "0" ? cartasDeTodos() : [];
+  registrarPropias(estado.propias);
   estado.solo = armando === "minis";
   reiniciar();
   estado.jugando = true;
@@ -857,9 +902,10 @@ const volverAlMenu = () => { volverAlInicio(); portada(); };
 $("btnRevancha").onclick = volverAlMenu;
 $("btnCambiar").onclick = volverAlInicio;
 $("btnOtra").onclick = () => (estado.solo ? abrirLista() : estado.juego === "mazo" ? volverAlMazo() : mostrarCarta());
-$("btnLista").onclick = () => { agregarJugador(); if ($("formInicio").reportValidity()) abrirLista(); };
+$("btnLista").onclick = () => { agregarJugador(); if (!faltaGente() && $("formInicio").reportValidity()) abrirLista(); };
 document.querySelectorAll("[data-juego]").forEach((b) => { b.onclick = () => armar(b.dataset.juego); });
 $("btnAtras").onclick = portada;
+$("btnTaller").onclick = $("btnMias").onclick = () => abrirTaller(true);
 $("btnDado").onclick = tirarDado;
 $("hojaJuego").addEventListener("close", () => {
   if ($("hojaJuego").open) return; // el aviso puede llegar tarde, con otro juego ya abierto
@@ -892,7 +938,10 @@ $("btnReiniciar").onclick = () => { $("hojaPartida").close(); volverAlMenu(); };
 $("btnAjustar").onclick = () => { $("hojaPartida").close(); volverAlInicio(); };
 
 document.querySelectorAll("[data-hoja]").forEach((b) => {
-  b.onclick = () => { pintarMesa(); pintarPuntos(); $(b.dataset.hoja).showModal(); if (b.dataset.hoja === "hojaReglas") abrirLibro(); };
+  b.onclick = () => {
+    if (sala && b.id === "btnPartida") return abrirSala();
+    pintarMesa(); pintarPuntos(); $(b.dataset.hoja).showModal(); if (b.dataset.hoja === "hojaReglas") abrirLibro();
+  };
 });
 document.querySelectorAll("dialog").forEach((d) => {
   d.querySelector(".cerrar").onclick = () => d.close();
@@ -907,9 +956,14 @@ const elenco = (id, marco, dibujo) => {
   entintar($(id).firstElementChild);
 };
 elenco("elencoPortada", "4 20 232 127", V(54, "risa", [-36, -72], [44, -58]) + B(122, "picaro", [-40, -50], [40, -54]) + L(190, "feliz", [-42, -58], [34, -78]));
+elenco("elencoEspera", "4 12 232 135", B(48, "feliz", [-38, -50], [32, -56], { s: 0.8 }) + V(120, "risa", [-38, -58], [38, -60]) + L(192, "picaro", [-34, -56], [38, -50], { s: 0.9 }));
 elenco("elencoFinal", "4 12 232 135", B(48, "risa", [-38, -70], [32, -56], { s: 0.8 }) + V(120, "rey", ...ARRIBA) + `<g>${O("corona", 120, 48, 0.44)}</g>` + L(192, "risa", [-34, -56], [38, -70], { s: 0.9 }));
+registrarPropias(estado.propias);
 pintarSonido();
+pintarTableros();
+pintarAjustePropias();
 document.querySelector(`[name="modo"][value="${estado.modo}"]`).checked = true;
 document.querySelector(`[name="meta"][value="${estado.meta}"]`).checked = true;
+(document.querySelector(`[name="tablero"][value="${estado.tablero}"]`) || document.querySelector('[name="tablero"][value="normal"]')).checked = true;
 if (estado.baraja !== null) document.querySelector(`[name="baraja"][value="${+estado.baraja}"]`).checked = true;
-if (estado.jugando && estado.jugadores.length) nuevoTurno(); // sigue la partida tras recargar
+if (!iniciarSala() && estado.jugando && estado.jugadores.length) nuevoTurno(); // sigue la partida tras recargar

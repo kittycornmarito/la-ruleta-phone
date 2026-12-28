@@ -35,7 +35,11 @@
           <button type="button" data-juego="torneo"><b>Torneo</b>Duelos en el celular</button>
           <button type="button" data-juego="minis"><b>Minijuegos</b>Escoge el que quieras</button>
         </div>
-        <button type="button" class="plano" data-hoja="hojaReglas">Ver las reglas</button>
+        <button type="button" class="tira-sala" id="tiraSala">Jugar en varios celulares</button>
+        <div class="extras">
+          <button type="button" class="plano" id="btnMias">Mis cartas</button>
+          <button type="button" class="plano" data-hoja="hojaReglas">Ver las reglas</button>
+        </div>
       </div>
       <form id="formInicio" hidden>
         <div class="armar-cab"><button type="button" class="plano" id="btnAtras">Atrás</button><h1 id="tituloArmar"></h1><p id="comoSeJuega"></p></div>
@@ -46,7 +50,12 @@
             <button id="btnAgregar" type="button">Agregar</button>
           </div>
           <ul id="jugadores" class="jugadores"></ul>
+          <p class="nota" id="notaCuantos" hidden></p>
           <p class="nota" id="notaPicante">¿Alguien tiene pareja o no quiere cartas provocativas? Toca «Con picante» junto a su nombre y no le saldrán.</p>
+        </fieldset>
+        <fieldset data-ajuste="tablero">
+          <legend>¿Qué tan largo el camino?</legend>
+          <div class="tableros" id="tableros"></div>
         </fieldset>
         <fieldset data-ajuste="modo">
           <legend>¿Qué tan fuerte?</legend>
@@ -61,6 +70,7 @@
         <fieldset data-ajuste="meta">
           <legend>¿Hasta cuántos puntos?</legend>
           <div class="elegir">
+            <label><input type="radio" name="meta" value="5"><span>5</span></label>
             <label><input type="radio" name="meta" value="10"><span>10</span></label>
             <label><input type="radio" name="meta" value="20"><span>20</span></label>
             <label><input type="radio" name="meta" value="0"><span>Sin límite</span></label>
@@ -73,6 +83,15 @@
             <label><input type="radio" name="baraja" value="0" checked><span>No</span></label>
           </div>
           <p class="nota">Con baraja salen más juegos, como «Fuck you» y «El bus».</p>
+        </fieldset>
+        <fieldset id="ajustePropias">
+          <legend>¿Meten sus cartas?</legend>
+          <div class="elegir" id="usarPropias">
+            <label><input type="radio" name="propias" value="1" checked><span>Sí</span></label>
+            <label><input type="radio" name="propias" value="0"><span>No</span></label>
+          </div>
+          <p class="nota" id="notaPropias"></p>
+          <button type="button" class="plano" id="btnTaller"></button>
         </fieldset>
         <label class="mayor"><input type="checkbox" id="mayor" required><i class="t-check" aria-hidden="true"><svg viewBox="0 0 10.1668 10.1668"><path d="M1 5.52L3.92 9.17L9.17 1"/></svg></i><span>Todos somos mayores de 18 y cualquiera puede decir que no a una carta.</span></label>
         <div class="empezar">
@@ -157,6 +176,14 @@
       <button class="plano" id="btnCambiar" type="button">Cambiar jugadores o modo</button>
     </main>
 
+    <main id="espera" class="vista" hidden>
+      <h1 class="carta-quien" id="espTitulo"></h1>
+      <p id="espTexto"></p>
+      <ul id="espGente" class="gente"></ul>
+      <div class="elenco ficha" id="elencoEspera"></div>
+    </main>
+
+    <p class="en-vivo" id="enVivo" hidden></p>
     <nav class="pie" id="pie" hidden>
       <button type="button" data-hoja="hojaMesa" id="btnVerMesa">Mesa <span id="numMesa"></span></button>
       <button type="button" data-hoja="hojaPuntos" id="btnPuntos">Puntos</button>
@@ -204,6 +231,40 @@
     <div id="tablero"></div>
   </dialog>
 
+  <dialog id="hojaCartas" aria-labelledby="t8">
+    <div class="hoja-cab"><h2 id="t8">Mis cartas</h2><button type="button" class="cerrar">Cerrar</button></div>
+    <div id="taller"></div>
+  </dialog>
+
+  <dialog id="hojaSala" aria-labelledby="t9">
+    <div class="hoja-cab"><h2 id="t9"></h2><button type="button" class="cerrar">Cerrar</button></div>
+    <form id="formSala" novalidate>
+      <div id="entrarSala">
+        <p>Cada uno juega en su celular y todos ven lo mismo. Uno crea la sala y los demás entran con el código.</p>
+        <label class="campo"><b>Tu nombre</b><input id="nombreSala" type="text" maxlength="12" autocomplete="off" placeholder="Escribe tu nombre"></label>
+        <label class="mayor"><input type="checkbox" id="picanteSala"><i class="t-check" aria-hidden="true"><svg viewBox="0 0 10.1668 10.1668"><path d="M1 5.52L3.92 9.17L9.17 1"/></svg></i><span>No quiero cartas provocativas</span></label>
+        <label class="mayor"><input type="checkbox" id="mayorSala"><i class="t-check" aria-hidden="true"><svg viewBox="0 0 10.1668 10.1668"><path d="M1 5.52L3.92 9.17L9.17 1"/></svg></i><span>Soy mayor de 18</span></label>
+        <div class="con-codigo">
+          <label class="campo"><b>¿Te dieron un código?</b><input id="codigoSala" type="text" maxlength="6" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="6 letras"></label>
+          <button type="submit" id="btnEntrarSala">Entrar</button>
+        </div>
+        <button type="button" class="principal" id="btnCrearSala"><span>Crear una sala</span></button>
+        <p class="nota-sala">Necesita internet. Los nombres y la partida viajan cifrados por un servicio público y gratuito.</p>
+      </div>
+    </form>
+    <div id="dentroSala" hidden>
+      <div class="letras-sala" id="letrasSala" role="img"></div>
+      <p id="estadoSala" aria-live="polite"></p>
+      <button type="button" class="principal" id="btnCompartir"><span>Mandar el enlace</span></button>
+      <h3>Celulares</h3>
+      <ul class="gente-sala" id="genteSala"></ul>
+      <button type="button" class="principal segundo" id="btnTraer"><span>Seguir en este celular</span></button>
+      <p id="notaTraer">Trae el turno para acá si a alguien se le apagó o no responde. El turno empieza de nuevo.</p>
+      <button type="button" class="plano" id="btnOtraPartida">Nueva partida</button>
+      <button type="button" class="plano" id="btnSalirSala">Salir de la sala</button>
+    </div>
+  </dialog>
+
   <dialog id="hojaPiramide" aria-labelledby="t5">
     <div class="hoja-cab"><h2 id="t5">Fuck you</h2><button type="button" class="cerrar">Cerrar</button></div>
     <div id="armado"><div class="pisos"><button type="button" id="menosPisos" aria-label="Quitar un piso">−</button><b id="numPisos"></b><button type="button" id="masPisos" aria-label="Agregar un piso">+</button></div>
@@ -234,7 +295,7 @@
         </section>
         <section>
           <h3>Antes de empezar</h3>
-          <p>Escriban los nombres, escojan un juego y pasen el celular de mano en mano.</p>
+          <p>Escriban los nombres, escojan un juego y pasen el celular de mano en mano. Se puede desde 2 personas: las cartas y los minijuegos que necesitan más gente no salen.</p>
           <p>Un trago es un sorbo, no la copa entera. Se juega igual con bebidas sin alcohol.</p>
           <p>Nadie está obligado a nada: cambia la carta o pasa al siguiente turno.</p>
           <p>Si tomas, no manejes.</p>
@@ -260,6 +321,14 @@
             <div><dt>Duelo</dt><dd>Dos jugadores, la misma letra. Gana el primero que las diga todas. El otro toma por las que le faltaron y saca la carta.</dd></div>
             <div><dt>Papa caliente</dt><dd>Digan palabras de la categoría y pasen el celular sin repetir. Nadie sabe cuándo explota. Quien lo tenga toma un trago y saca la carta; los demás ganan 1 punto.</dd></div>
           </dl>
+        </section>
+        <section>
+          <h3>Varios celulares</h3>
+          <p>En el menú toquen «Jugar en varios celulares». Uno crea la sala y los demás entran con el código o con el enlace.</p>
+          <p>El turno pasa solo al celular de quien juega. Los demás ven la pantalla en vivo, menos lo que es secreto. Los minijuegos de tocar se juegan en el celular de quien tiene el turno.</p>
+          <p>Si alguien llega tarde, entra a la partida. En Mano secreta, El camino, El bus y Torneo mira hasta la próxima.</p>
+          <p>Quien no tenga celular juega en el de quien creó la sala.</p>
+          <p>Si a alguien se le apaga el celular, abran «Sala» y toquen «Seguir en este celular».</p>
         </section>
         <section>
           <h3>¿Qué tan fuerte?</h3>
@@ -289,8 +358,9 @@
             <div><dt>Dura…</dt><dd>Sigue activa ese tiempo. Déjala en la mesa para que todos la vean.</dd></div>
             <div><dt>Una ronda</dt><dd>Termina cuando a todos les ha tocado una vez.</dd></div>
             <div><dt>El vaso del centro</dt><dd>En cada ronda se le añade lo que diga el dado. Si te sale «¡Fondo!», te lo tomas.</dd></div>
-            <div><dt>Todos al ruedo</dt><dd>Se escriben solas para los que estén jugando, de 3 a 8. Si son más, el juego escoge a 8.</dd></div>
+            <div><dt>Todos al ruedo</dt><dd>Se escriben solas para los que estén jugando. Si son más de 8, el juego escoge a 8.</dd></div>
             <div><dt>Saquen la baraja</dt><dd>Solo salen si al empezar dijeron que tienen una.</dd></div>
+            <div><dt>De la casa</dt><dd>Las que inventan ustedes en «Mis cartas». Quedan guardadas en el celular donde las crearon.</dd></div>
             <div><dt>Prendas</dt><dd>Los zapatos cuentan como un par, y las medias también.</dd></div>
           </dl>
         </section>
@@ -317,7 +387,9 @@
   <script src="masjuegos.js"></script>
   <script src="modalidades.js"></script>
   <script src="masmodos.js"></script>
+  <script src="propias.js"></script>
   <script src="transiciones.js"></script>
+  <script src="sala.js"></script>
   <script src="juego.js"></script>
   <script src="libro.js"></script>
 </body>

@@ -4,16 +4,21 @@ const boton = (texto, clase, fn) => { const b = crear("button", texto, clase); b
 Object.assign(APPS, {
   topos(caja, orden, otra) {
     porTurnos(caja, orden, otra, "Toca las botellas: cada una vale 1. La gota de agua te quita 2. Son 15 segundos.", (c, listo) => {
-      const mesa = crear("div", null, "huecos"), marca = aviso2("0"), fin = performance.now() + 15000;
+      const mesa = crear("div", null, "huecos"), marca = aviso2("0"), barra = crear("div", null, "tiempo"), fin = performance.now() + 15000;
       let puntos = 0;
       const huecos = Array.from({ length: 9 }, () => {
         const h = boton(null, "hueco", null);
         h.onpointerdown = (e) => {
           e.preventDefault();
           if (!h.dataset.que) return;
-          puntos += h.dataset.que === "agua" ? -2 : 1;
+          const agua = h.dataset.que === "agua", sale = crear("em", agua ? "−2" : "+1", agua ? "mal" : "");
+          puntos += agua ? -2 : 1;
+          sale.style.left = `${h.offsetLeft + h.offsetWidth / 2}px`; sale.style.top = `${h.offsetTop + h.offsetHeight / 2}px`;
+          mesa.append(sale);
+          espera(() => sale.remove(), 600);
+          repetir(h, agua ? "salpica" : "golpe");
           pitar(h.dataset.que === "agua" ? 160 : 620, 0.06); vibrar(20);
-          marca.textContent = puntos;
+          ponerNumero(marca, puntos);
           vaciar(h);
         };
         mesa.append(h);
@@ -22,7 +27,7 @@ Object.assign(APPS, {
       const vaciar = (h) => { delete h.dataset.que; h.replaceChildren(); h.setAttribute("aria-label", "Vacío"); };
       huecos.forEach(vaciar);
       const t = cada(() => {
-        if (performance.now() >= fin) { clearInterval(t); huecos.forEach(vaciar); espera(() => listo(-puntos, plural(puntos)), 400); return; }
+        if (performance.now() >= fin) { clearInterval(t); huecos.forEach(vaciar); barra.remove(); espera(() => listo(-puntos, plural(puntos)), 700); return; }
         const libres = huecos.filter((h) => !h.dataset.que);
         if (!libres.length) return;
         const h = azar(libres), agua = Math.random() < 0.25;
@@ -30,33 +35,37 @@ Object.assign(APPS, {
         h.setAttribute("aria-label", agua ? "Agua" : "Botella");
         h.append(ficha(agua ? "gota" : "botella"));
         const esta = h.firstChild;
+        espera(() => esta.classList.add("baja"), 820);
         espera(() => { if (h.firstChild === esta) vaciar(h); }, 950);
       }, 480);
-      c.append(marca, mesa);
-    });
+      c.append(marca, barra, mesa);
+    }, true);
   },
 
   colores(caja, orden, otra) {
     const COLORES = { Rojo: "#c92a1c", Azul: "#2846c8", Verde: "#1f7a43", Morado: "#8a2a8f" }, nombres = Object.keys(COLORES);
     porTurnos(caja, orden, otra, "Toca el color de la tinta, no lo que dice la palabra. Son 10, y cada error suma 2 segundos.", (c, listo) => {
-      const palabra = crear("div", null, "cartel tinta-falsa"), dos = crear("div", null, "respuestas"), dice = crear("p", "Van 0 de 10"), desde = performance.now();
+      const palabra = crear("div", null, "cartel tinta-falsa"), dos = crear("div", null, "respuestas"), dice = crear("p", null, "puntitos"), desde = performance.now();
       let van = 0, malas = 0, tinta;
       const poner = () => {
         tinta = azar(nombres.filter((n) => n !== tinta));
         palabra.textContent = azar(nombres.filter((n) => n !== tinta));
         palabra.style.color = COLORES[tinta];
+        repetir(palabra, "cambia");
       };
+      rango(1, 10).forEach(() => dice.append(crear("i")));
+      dice.setAttribute("aria-label", "10 palabras");
       nombres.forEach((n) => dos.append(boton(n, null, () => {
         if (van === 10) return;
-        if (n === tinta) pitar(620, 0.05); else { malas++; pitar(160, 0.12); vibrar(80); }
-        dice.textContent = `Van ${++van} de 10`;
+        dice.children[van++].className = n === tinta ? "bien" : "mal";
+        if (n === tinta) pitar(620, 0.05); else { malas++; pitar(160, 0.12); vibrar(80); sacudir(dos); }
         if (van < 10) return poner();
         const s = (performance.now() - desde) / 1000 + malas * 2;
-        listo(Math.round(s * 100), `${s.toFixed(1)} s${malas ? `, ${malas} mal` : ""}`);
+        espera(() => listo(Math.round(s * 100), `${s.toFixed(1)} s${malas ? `, ${malas} mal` : ""}`), 500);
       })));
       poner();
       c.append(palabra, dice, dos);
-    });
+    }, true);
   },
 
   dibuja(caja, orden, otra) {
@@ -131,7 +140,7 @@ Object.assign(APPS, {
   },
 
   parejas(caja, orden, otra) {
-    const FIGURAS = ["limon", "corona", "corazon", "fuego", "botella", "coctel"], mesa = crear("div", null, "memoria"), dice = aviso2(`Empieza ${orden[0]}`), pares = orden.map(() => 0);
+    const duelo = !!decidir, FIGURAS = ["limon", "corona", "corazon", "fuego", "botella", "coctel"].slice(0, duelo ? 5 : 6), mesa = crear("div", null, duelo ? "memoria de-cinco" : "memoria"), dice = aviso2(`Empieza ${orden[0]}`), pares = orden.map(() => 0);
     let turno = 0, vistas = [], quieta = false;
     revolver([...FIGURAS, ...FIGURAS]).forEach((f, i) => {
       const c = boton(null, "tapa", () => {
@@ -146,13 +155,22 @@ Object.assign(APPS, {
           a.dataset.lista = b.dataset.lista = 1;
           pares[j]++;
           vistas = []; quieta = false;
-          if (pares.reduce((x, y) => x + y) < FIGURAS.length) { dice.textContent = `¡Pareja! Otra vez ${orden[j]}`; return; }
+          espera(() => [a, b].forEach((x) => x.classList.add("junta")), 260);
+          pitar(660, 0.12, 0.1, 0.12, "triangle");
+          // Son cinco parejas: con tres ya no lo alcanzan
+          if (duelo && pares[j] === 3) {
+            quieta = true;
+            dice.textContent = `¡Tercera pareja de ${orden[j]}!`;
+            return decidir(orden[j], Object.fromEntries(orden.map((n, k) => [n, plural(pares[k], "pareja")])), 1500);
+          }
+          if (pares.reduce((x, y) => x + y) < FIGURAS.length) { dice.textContent = duelo ? `¡Pareja! ${orden[0]} ${pares[0]}, ${orden[1]} ${pares[1]}` : `¡Pareja! Otra vez ${orden[j]}`; return; }
           const tabla = crear("ul", null, "puntos");
           orden.map((n, k) => [n, pares[k]]).filter(([, p]) => p).sort((x, y) => y[1] - x[1]).forEach(([n, p]) => { const li = crear("li"); li.append(crear("span", n), crear("span", plural(p, "pareja"))); tabla.append(li); });
           caja.replaceChildren(aviso2("Manda 1 trago por cada pareja"), tabla, amarillo("Jugar otra vez", otra));
           return;
         }
         turno++;
+        espera(() => vistas.forEach(sacudir), 420);
         espera(() => {
           vistas.forEach((v) => { v.replaceChildren(); v.classList.remove("vuelta"); v.setAttribute("aria-label", "Tapada"); });
           vistas = []; quieta = false;
@@ -167,21 +185,30 @@ Object.assign(APPS, {
   },
 
   triqui(caja, orden, otra) {
-    const quien = [orden[0], orden[1] || "El otro"], marcas = Array(9).fill(null), mesa = crear("div", null, "triqui"), dice = aviso2(`${quien[0]} juega con X`);
+    const duelo = !!decidir, quien = duelo ? revolver(orden) : [orden[0], orden[1] || "El otro"], marcas = Array(9).fill(null), mesa = crear("div", null, "triqui"), dice = aviso2(`${quien[0]} juega con X`);
     const LINEAS = [[0, 1, 2], [3, 4, 5], [6, 7, 8], [0, 3, 6], [1, 4, 7], [2, 5, 8], [0, 4, 8], [2, 4, 6]];
+    const TRAZOS = ['<path pathLength="1" d="M24 24 76 76"/><path pathLength="1" d="M76 24 24 76"/>', '<circle pathLength="1" cx="50" cy="50" r="28"/>'];
+    const cola = [[], []]; // en los duelos, las fichas de cada uno de la más vieja a la más nueva
     let van = 0, fin = false;
+    const borrar = (k) => { marcas[k] = null; const b = mesa.children[k]; b.replaceChildren(); b.className = ""; b.setAttribute("aria-label", `Casilla ${k + 1}`); };
     marcas.forEach((_, i) => {
       const b = boton(null, null, () => {
         if (fin || marcas[i] !== null) return;
         const j = van++ % 2;
+        if (duelo) { if (cola[j].length === 3) borrar(cola[j].shift()); cola[j].push(i); }
         marcas[i] = j;
-        b.textContent = "XO"[j]; b.className = j ? "o" : "x"; b.setAttribute("aria-label", "XO"[j]);
+        b.innerHTML = `<svg viewBox="0 0 100 100" aria-hidden="true">${TRAZOS[j]}</svg>`; b.className = j ? "o" : "x"; b.setAttribute("aria-label", "XO"[j]);
         pitar(j ? 420 : 560, 0.05);
         const gana = LINEAS.find((l) => l.every((k) => marcas[k] === j));
-        fin = !!gana || van === 9;
-        gana?.forEach((k) => mesa.children[k].classList.add("gana"));
-        dice.textContent = gana ? `Ganó ${quien[j]}. ${quien[1 - j]} toma 2` : fin ? "Empate: 1 trago cada uno" : `Le toca a ${quien[1 - j]} con ${"XO"[1 - j]}`;
-        if (fin) { vibrar(100); caja.append(amarillo("Revancha", otra)); }
+        fin = !!gana || (!duelo && van === 9);
+        // La que se va a borrar en la próxima jugada se ve clarita
+        if (duelo) [...mesa.children].forEach((x, k) => x.classList.toggle("vieja", !gana && cola[1 - j].length === 3 && cola[1 - j][0] === k));
+        gana?.forEach((k, n) => { mesa.children[k].style.setProperty("--i", n); mesa.children[k].classList.add("gana"); });
+        dice.textContent = gana ? (duelo ? `¡Tres en línea de ${quien[j]}!` : `Ganó ${quien[j]}. ${quien[1 - j]} toma 2`) : fin ? "Empate: 1 trago cada uno" : `Le toca a ${quien[1 - j]} con ${"XO"[1 - j]}`;
+        if (!fin) return;
+        vibrar(100);
+        if (duelo) return decidir(quien[j], { [quien[j]]: "tres en línea" }, 1500);
+        caja.append(amarillo("Revancha", otra));
       });
       b.setAttribute("aria-label", `Casilla ${i + 1}`);
       mesa.append(b);
@@ -203,13 +230,18 @@ Object.assign(APPS, {
         const dif = Math.abs(va - meta);
         b.disabled = true;
         vibrar(40);
-        espera(() => listo(Math.round(dif * 10), va >= 100 ? "se regó" : dif < 1.5 ? "¡perfecto!" : `${va < meta ? "le faltó" : "se pasó"} ${Math.round(dif)}%`), 900);
+        vaso.classList.remove("cae");
+        vaso.classList.add(dif < 1.5 ? "justo" : "fallo");
+        if (va >= 100) sacudir(vaso);
+        pitar(dif < 8 ? 660 : 200, 0.15, 0, 0.12, "triangle");
+        espera(() => listo(Math.round(dif * 10), va >= 100 ? "se regó" : dif < 1.5 ? "¡perfecto!" : `${va < meta ? "le faltó" : "se pasó"} ${Math.round(dif)}%`), 1100);
       };
       b.onpointerdown = (e) => {
         e.preventDefault();
         if (t) return;
         b.setPointerCapture?.(e.pointerId);
         desde = performance.now();
+        vaso.classList.add("cae");
         t = cada(() => { va = Math.min(100, ((performance.now() - desde) / 1000) * ritmo); nivel.style.height = `${va}%`; if (va >= 100) soltar(); }, 16);
       };
       b.onpointerup = b.onpointercancel = soltar;

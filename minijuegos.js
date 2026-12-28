@@ -7,14 +7,18 @@ const cada = (fn, ms) => { const t = setInterval(fn, ms); alCerrar.push(() => cl
 const apagar = () => { alCerrar.forEach((f) => f()); alCerrar = []; };
 const revolver = (lista) => lista.map((x) => [Math.random(), x]).sort((a, b) => a[0] - b[0]).map(([, x]) => x);
 
-function abrirApp(nombre, titulo, orden) {
+// En un duelo del torneo, el juego avisa quién ganó con decidir(nombre o null, { nombre: texto }, espera). Si no, es null
+let decidir = null;
+function abrirApp(nombre, titulo, orden, alDecidir = null) {
   apagar();
+  decidir = alDecidir;
   $("t7").textContent = titulo;
+  $("hojaJuego").dataset.app = nombre;
   $("tablero").replaceChildren();
   if (!$("hojaJuego").open) $("hojaJuego").showModal();
   $("hojaJuego").scrollTop = 0;
   encoger($("t7"), 20);
-  APPS[nombre]($("tablero"), orden, () => abrirApp(nombre, titulo, orden));
+  APPS[nombre]($("tablero"), orden, () => abrirApp(nombre, titulo, orden, alDecidir));
 }
 
 const aviso2 = (texto = "") => { const p = crear("p", texto, "grande"); p.setAttribute("aria-live", "polite"); return p; };
@@ -29,14 +33,57 @@ const rotulo = (boton, texto) => { boton.firstElementChild.textContent = texto; 
 // Dibujo de dibujos.js con su tinta
 function ficha(nombre) {
   const el = crear("div", null, "ficha");
+  el.dataset.ficha = nombre;
   el.innerHTML = `<svg viewBox="0 -4 120 108" aria-hidden="true">${DIBUJOS[nombre]}</svg>`;
   entintar(el.firstElementChild, 3.4);
   return el;
 }
 
+// 3, 2, 1 encima del juego antes de empezar
+function cuentaAtras(caja, fn) {
+  const n = crear("div", null, "conteo");
+  caja.append(n);
+  const baja = (k) => {
+    if (!k) { n.remove(); pitar(784, 0.16, 0, 0.14, "triangle"); return fn(); }
+    n.replaceChildren(crear("b", k));
+    pitar(392, 0.08, 0, 0.12, "triangle");
+    espera(() => baja(k - 1), 620);
+  };
+  baja(3);
+}
+// Los dos del duelo, con lo que ha hecho cada uno
+function marcador(orden, textos = {}, turno) {
+  const m = crear("div", null, "marcador-duelo");
+  orden.forEach((n) => {
+    const d = crear("div", null, n === turno ? "ahora" : textos[n] ? "listo" : "");
+    d.append(crear("b", n), crear("span", textos[n] || (n === turno ? "Le toca" : "Falta")));
+    m.append(d);
+  });
+  return m;
+}
+
 // Uno por uno: cada quien hace su intento y al final toma el peor. jugar(caja, listo) avisa con listo(puntaje, texto)
-function porTurnos(caja, orden, otra, ayuda, jugar) {
-  const notas = [];
+function porTurnos(caja, orden, otra, ayuda, jugar, conCuenta) {
+  const notas = [], duelo = !!decidir, textos = {};
+  const intentar = () => {
+    const quien = orden[notas.length];
+    caja.replaceChildren();
+    const va = () => jugar(caja, (nota, texto) => {
+      notas.push({ quien, nota, texto });
+      textos[quien] = texto;
+      if (duelo) return entreTurnos();
+      caja.replaceChildren(aviso2(`${quien}: ${texto}`), amarillo(notas.length === orden.length ? "Ver quién toma" : `Sigue ${orden[notas.length]}`, sigue));
+    });
+    if (conCuenta) cuentaAtras(caja, va); else va();
+  };
+  // En un duelo se ven los dos al tiempo, y al terminar el segundo sale solo quién ganó
+  const entreTurnos = () => {
+    const quien = orden[notas.length];
+    if (quien) return caja.replaceChildren(marcador(orden, textos, quien), aviso2(`${notas.length ? "Ahora" : "Empieza"} ${quien}`), crear("p", ayuda), amarillo("Empezar", intentar));
+    caja.replaceChildren(marcador(orden, textos), aviso2("¿Quién ganó?"));
+    const [x, y] = notas;
+    decidir(x.nota === y.nota ? null : x.nota < y.nota ? x.quien : y.quien, textos, 1300);
+  };
   const sigue = () => {
     if (notas.length === orden.length) {
       const peor = Math.max(...notas.map((n) => n.nota)), malos = notas.filter((n) => n.nota === peor).map((n) => n.quien);
@@ -46,19 +93,13 @@ function porTurnos(caja, orden, otra, ayuda, jugar) {
         li.append(crear("span", n.quien), crear("span", n.texto));
         tabla.append(li);
       });
+      revelar([...tabla.children]);
       caja.replaceChildren(aviso2(`${malos.length === orden.length && orden.length > 2 ? "Empate, todos" : lista(malos)}: 2 tragos`), tabla, amarillo("Jugar otra vez", otra));
       return;
     }
-    const quien = orden[notas.length];
-    caja.replaceChildren(aviso2(`Le toca a ${quien}`), crear("p", ayuda), amarillo("Empezar", () => {
-      caja.replaceChildren();
-      jugar(caja, (nota, texto) => {
-        notas.push({ quien, nota, texto });
-        caja.replaceChildren(aviso2(`${quien}: ${texto}`), amarillo(notas.length === orden.length ? "Ver quién toma" : `Sigue ${orden[notas.length]}`, sigue));
-      });
-    }));
+    caja.replaceChildren(aviso2(`Le toca a ${orden[notas.length]}`), crear("p", ayuda), amarillo("Empezar", intentar));
   };
-  sigue();
+  (duelo ? entreTurnos : sigue)();
 }
 
 const PALABRAS = ("Playa|Hospital|Avión|Discoteca|Cárcel|Cementerio|Gimnasio|Motel|Matrimonio|Circo|Ascensor|Aeropuerto|Piscina|Iglesia|Peluquería|" +
@@ -173,8 +214,11 @@ const APPS = {
         clearTimeout(t);
         zona.onpointerdown = null;
         const ms = Math.round(performance.now() - desde);
-        // Un respiro para que el mismo toque no caiga en el botón que sigue
-        espera(() => (desde ? listo(ms, `${ms} ms`) : listo(9999, "se adelantó")), 350);
+        zona.textContent = desde ? `${ms} ms` : "¡Muy pronto!";
+        zona.classList.add(desde ? "toco" : "antes");
+        if (desde) pitar(700, 0.08); else { pitar(150, 0.25, 0, 0.16, "sawtooth"); vibrar(120); sacudir(zona); }
+        // Se alcanza a leer, y el mismo toque no cae en el botón que sigue
+        espera(() => (desde ? listo(ms, `${ms} ms`) : listo(9999, "se adelantó")), 900);
       };
       c.append(zona);
     });
@@ -182,33 +226,51 @@ const APPS = {
 
   diez(caja, orden, otra) {
     porTurnos(caja, orden, otra, "Para el reloj cuando creas que van 10 segundos.", (c, listo) => {
-      const cifra = crear("div", "0.0", "cifra"), desde = performance.now(), va = () => (performance.now() - desde) / 1000;
-      const t = cada(() => { cifra.textContent = va() < 3 ? va().toFixed(1) : "?"; }, 100);
-      c.append(cifra, amarillo("Parar", () => { clearInterval(t); const s = va(); listo(Math.round(Math.abs(s - 10) * 100), `${s.toFixed(2)} s`); }));
+      const cifra = crear("div", "0.0", "cifra"), aro = crear("div", null, "aro"), desde = performance.now(), va = () => (performance.now() - desde) / 1000;
+      aro.innerHTML = '<svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="44"/><circle class="corre" cx="50" cy="50" r="44" pathLength="1"/></svg>';
+      aro.append(cifra);
+      const t = cada(() => {
+        const s = va();
+        cifra.textContent = s < 3 ? s.toFixed(1) : "?";
+        if (s >= 3) aro.classList.add("a-ciegas");
+      }, 100);
+      const b = amarillo("Parar", () => {
+        clearInterval(t);
+        const s = va();
+        b.disabled = true;
+        cifra.textContent = s.toFixed(2);
+        aro.className = "aro paro";
+        pitar(620, 0.1); vibrar(40);
+        espera(() => listo(Math.round(Math.abs(s - 10) * 100), `${s.toFixed(2)} s`), 1100);
+      });
+      c.append(aro, b);
     });
   },
 
   cuerda(caja, orden, otra) {
-    const zona = crear("div", null, "zona cuerda"), nudo = crear("i"), lados = ["arriba", "abajo"].map((c) => { const b = crear("button", "¡Toca!", c); b.type = "button"; return b; });
-    let pos = 50, fin = false;
-    const pintar = () => { nudo.style.top = `${pos}%`; };
+    const duelo = !!decidir, zona = crear("div", null, "zona cuerda"), nudo = crear("i"), soga = crear("u"), lados = ["arriba", "abajo"].map((c, i) => boton(duelo ? orden[i] : "¡Toca!", c));
+    let pos = 50, fin = true;
+    const pintar = () => { nudo.style.top = `${pos}%`; soga.style.backgroundPositionY = `${pos * 3}px`; };
     lados.forEach((b, i) => {
       b.onpointerdown = (e) => {
         e.preventDefault();
         if (fin) return;
         pos += i ? 2.5 : -2.5;
         pintar();
+        repetir(b, "jala");
         if (pos > 10 && pos < 90) return;
         fin = true;
-        lados[i].textContent = "¡Ganaste!";
-        lados[1 - i].textContent = "Toma 2 tragos";
-        vibrar(150);
+        lados[i].textContent = "¡Ganaste!"; lados[i].classList.add("gana");
+        lados[1 - i].textContent = duelo ? "Perdiste" : "Toma 2 tragos"; lados[1 - i].classList.add("pierde");
+        vibrar(150); melodia([523, 784]);
+        if (duelo) return decidir(orden[i], { [orden[i]]: "se llevó la cuerda" }, 1300);
         espera(() => caja.append(amarillo("Revancha", otra)), 700);
       };
     });
     pintar();
-    zona.append(lados[0], nudo, lados[1]);
+    zona.append(lados[0], soga, nudo, lados[1]);
     caja.append(zona);
+    cuentaAtras(zona, () => { fin = false; });
   },
 
   memoria(caja, orden, otra) {
@@ -232,10 +294,13 @@ const APPS = {
         prende(i, 200);
         if (serie[van] !== i) {
           oye = false;
-          dice.textContent = `${quien()} falló: 2 tragos`;
-          vibrar([200, 60, 200]);
+          dice.textContent = decidir ? `${quien()} falló` : `${quien()} falló: 2 tragos`;
+          vibrar([200, 60, 200]); pitar(110, 0.4, 0, 0.2, "sawtooth");
+          sacudir(luces);
+          luces.children[serie[van]].classList.add("era");
+          if (decidir) return decidir(orden[(turno + 1) % 2], { [quien()]: `falló en la ronda ${serie.length}` }, 1700);
           caja.append(amarillo("Jugar otra vez", otra));
-        } else if (++van === serie.length) { oye = false; turno++; dice.textContent = `¡Bien! Sigue ${quien()}`; espera(mostrar, 1500); }
+        } else if (++van === serie.length) { oye = false; turno++; repetir(luces, "ola"); dice.textContent = `¡Bien! Sigue ${quien()}`; espera(mostrar, 1500); }
       };
       luces.append(b);
     });
