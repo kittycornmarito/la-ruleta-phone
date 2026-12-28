@@ -94,6 +94,7 @@ function porTurnos(caja, orden, otra, ayuda, jugar, conCuenta) {
         li.append(crear("span", n.quien), crear("span", n.texto));
         tabla.append(li);
       });
+      malos.forEach((n) => tomar(n, 2));
       revelar([...tabla.children]);
       caja.replaceChildren(aviso2(`${malos.length === orden.length && orden.length > 2 ? "Empate, todos" : lista(malos)}: 2 tragos`), tabla, amarillo("Jugar otra vez", otra));
       return;
@@ -300,6 +301,7 @@ const APPS = {
           sacudir(luces);
           luces.children[serie[van]].classList.add("era");
           if (decidir) return decidir(orden[(turno + 1) % 2], { [quien()]: `falló en la ronda ${serie.length}` }, 1700);
+          tomar(quien(), 2);
           caja.append(amarillo("Jugar otra vez", otra));
         } else if (++van === serie.length) { oye = false; turno++; repetir(luces, "ola"); dice.textContent = `¡Bien! Sigue ${quien()}`; espera(mostrar, 1500); }
       };

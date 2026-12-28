@@ -275,4 +275,70 @@ Object.assign(APPS, {
     });
     caja.append(marco, dice, b);
   },
+
+  // Dos personas marcan en secreto lo que harían. Solo se ve en qué coinciden
+  deseos(caja, orden, otra) {
+    conQuien(caja, orden, (a, b) => {
+      const van = [3, 3, 2].flatMap((n, g) => revolver(DESEOS[g]).slice(0, n)), dicen = [];
+      const marcar = (quien) => {
+        const si = new Set(), lista_ = crear("div", null, "deseos");
+        lista_.append(...van.map((t, i) => {
+          const x = boton(t, "", () => { si.has(i) ? si.delete(i) : si.add(i); x.setAttribute("aria-pressed", si.has(i)); pitar(si.has(i) ? 620 : 420, 0.05); });
+          x.setAttribute("aria-pressed", false);
+          return x;
+        }));
+        caja.replaceChildren(aviso2(`${quien}, ¿qué harías con ${quien === a ? b : a}?`), crear("p", "Marca lo que quieras, o nada. Solo se verá lo que marquen los dos."), lista_, amarillo("Listo", () => {
+          dicen.push(si);
+          if (dicen.length === 1) return caja.replaceChildren(aviso2(`Dale el celular a ${b}`), crear("p", "Que nadie más mire."), amarillo(`Soy ${b}`, () => marcar(b)));
+          const los = van.filter((_, i) => dicen.every((s) => s.has(i)));
+          const hoja = crear("ul", null, "coinciden");
+          hoja.append(...los.map((t) => crear("li", t)));
+          revelar([...hoja.children]);
+          caja.replaceChildren(aviso2(los.length ? `Coincidieron en ${los.length}` : "Esta vez no coincidieron"), ...(los.length ? [hoja, crear("p", "Escojan una y háganla ahora, o déjenla para después.")] : [crear("p", "Lo que marcó cada uno ya se borró.")]), amarillo("Jugar otra vez", otra));
+          if (los.length) { melodia([523, 659, 784]); vibrar([60, 40, 120]); }
+        }));
+        $("hojaJuego").scrollTop = 0;
+      };
+      caja.replaceChildren(aviso2(`Dale el celular a ${a}`), crear("p", "Que nadie más mire."), amarillo(`Soy ${a}`, () => marcar(a)));
+    });
+  },
+
+  // Cada escalón sube el tono. Se acaba cuando cualquiera diga
+  escalera(caja, orden, otra) {
+    conQuien(caja, orden, (a, b) => {
+      const total = ESCALERA.length, subir = (k) => {
+        const barra = crear("div", null, "peldanos"), dos = crear("div", null, "respuestas");
+        barra.append(...ESCALERA.map((_, i) => crear("i", null, i < k ? "ya" : i === k ? "va" : "")));
+        const [hace, recibe] = k % 2 ? [b, a] : [a, b];
+        const fin = (n) => { caja.replaceChildren(aviso2(n === total ? "¡Llegaron arriba!" : n ? `Subieron ${n} de ${total}` : "Hoy no se subieron"), crear("p", n === total ? "Manden 5 tragos entre los demás, o queden en paz." : "Hasta ahí llegaron y está perfecto. Nadie toma."), amarillo("Jugar otra vez", otra)); if (n === total) melodia([523, 659, 784, 1047]); };
+        dos.append(boton("Hasta aquí", "no", () => fin(k)), boton(k + 1 === total ? "¡Hecho!" : "Hecho, sube", "si", () => { pitar(400 + k * 60, 0.1, 0, 0.12, "triangle"); vibrar(30); k + 1 === total ? fin(total) : subir(k + 1); }));
+        caja.replaceChildren(crear("p", `Escalón ${k + 1} de ${total}`, "num-escalon"), barra, aviso2(azar(ESCALERA[k]).replaceAll("$A", hace).replaceAll("$B", recibe)), crear("p", "Suben solo si los dos quieren."), dos);
+        repetir(caja.children[2], "t-asoma");
+      };
+      subir(0);
+    });
+  },
 });
+// Para los juegos de a dos: si hay más gente, primero dicen con quién
+function conQuien(caja, orden, fn) {
+  if (orden.length < 2) return caja.append(aviso2("Este se juega con los nombres puestos"));
+  if (orden.length === 2) return fn(orden[0], orden[1]);
+  const g = crear("div", null, "respuestas muchas");
+  g.append(...orden.slice(1).map((n) => boton(n, "", () => fn(orden[0], n))));
+  caja.append(aviso2(`${orden[0]}, ¿con quién juegas?`), crear("p", "Pregúntale primero si quiere."), g);
+}
+const DESEOS = [
+  ["Tomarnos de la mano un rato", "Un abrazo largo", "Bailar pegados", "Un beso en el cuello", "Un masaje en los hombros", "Que me hables al oído", "Un beso cortico", "Sentarme en tus piernas"],
+  ["Un beso de un minuto", "Besos en la espalda", "Que me quites una prenda", "Un masaje sin camiseta", "Que me muerdas el labio", "Que me vendes los ojos", "Bailarte encima", "Pasarte un hielo por la piel"],
+  ["Irnos a otro cuarto diez minutos", "Quedarnos solos cuando se acabe la fiesta", "Que me digas qué hacer", "Bañarnos juntos", "Dormir juntos hoy", "Quitarnos todo", "Cumplirte una fantasía", "Jugar con las manos amarradas"],
+];
+const ESCALERA = [
+  ["$A mira a los ojos a $B durante 10 segundos.", "$A le toma las manos a $B y le dice algo bonito."],
+  ["$A le acaricia la cara a $B, muy despacio.", "$A y $B se abrazan hasta respirar al mismo ritmo."],
+  ["$A le dice al oído a $B qué es lo que más le gusta de su cuerpo.", "$A le huele el cuello a $B, sin tocarlo."],
+  ["$A le da a $B un beso en el cuello.", "$A le da a $B un beso junto a la boca."],
+  ["$A y $B se besan 10 segundos.", "$A le muerde suave el labio a $B."],
+  ["$A le quita una prenda a $B.", "$A le pone las manos en la cintura a $B, por debajo de la ropa."],
+  ["$A le besa a $B el cuello, los hombros y la espalda.", "$A se sienta encima de $B y se besan 30 segundos."],
+  ["$B le dice a $A dónde quiere el último beso.", "$A y $B se van solos 5 minutos. Lo que siga lo deciden allá."],
+];

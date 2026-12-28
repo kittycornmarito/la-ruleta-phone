@@ -2,20 +2,35 @@
 // jugar(p): p.gente son los que empezaron. Las herramientas (pedir, escena, andar, brindis…) están en pantalla.js
 
 /* ---------- Herramientas ---------- */
-const esPicante = (x) => (Array.isArray(x) ? x.some((t) => typeof t === "string" && t.startsWith("*")) : x.startsWith("*"));
-const sinMarca = (x) => (Array.isArray(x) ? x.map((t) => (typeof t === "string" ? t.replace(/^\*/, "") : t)) : x.replace(/^\*/, ""));
-// Saca n frases que no hayan salido esta noche, con el tono que escogieron
+// Al principio de una frase, * tibia, ** caliente, *** hirviendo. En las que son listas manda la más alta
+const grado = (x) => (Array.isArray(x) ? Math.max(0, ...x.map((t) => (typeof t === "string" ? grado(t) : 0))) : /^\**/.exec(x)[0].length);
+const sinMarca = (x) => (Array.isArray(x) ? x.map((t) => (typeof t === "string" ? sinMarca(t) : t)) : x.replace(/^\*+/, ""));
+// Saca n frases que no hayan salido esta noche. Con el tono picante salen las picantes y suben: empiezan suaves,
+// cada una va un poco más arriba que la anterior, y cada juego de la noche arranca más alto que el otro
 function frases(clave, todas, n) {
-  const usadas = (tele.usadas[clave] ||= []), cuota = !conPicante() ? 0 : tele.fuerza === "muy" ? 0.75 : 0.45, salen = [];
+  const usadas = (tele.usadas[clave] ||= []), pica = conPicante(), base = 1 + Math.max(0, noche() - 1) * 0.25 + (tele.fuerza === "muy" ? 0.8 : 0), salen = [];
   for (let i = 0; i < n; i++) {
-    const quiere = Math.random() < cuota;
-    let hay = todas.map((_, k) => k).filter((k) => !usadas.includes(k) && (cuota || !esPicante(todas[k])));
-    if (!hay.length) { usadas.splice(0, Infinity, ...salen); hay = todas.map((_, k) => k).filter((k) => !usadas.includes(k) && (cuota || !esPicante(todas[k]))); }
-    const del = hay.filter((k) => esPicante(todas[k]) === quiere), k = azar(del.length ? del : hay);
+    const quiere = Math.min(3, base + (1.4 * i) / Math.max(1, n - 1)), sirve = (k) => !salen.includes(k) && (pica ? grado(todas[k]) > 0 : !grado(todas[k])), nuevas = (k) => !usadas.includes(k);
+    let hay = [...todas.keys()].filter((k) => sirve(k) && nuevas(k));
+    if (!hay.length) { // ya salieron todas: se vuelve a empezar, y si no alcanzan se completa con las normales
+      hay = [...todas.keys()].filter(sirve);
+      if (!hay.length) hay = [...todas.keys()].filter((k) => !salen.includes(k) && (pica || !grado(todas[k])));
+      hay.forEach((k) => { const v = usadas.indexOf(k); if (v >= 0) usadas.splice(v, 1); });
+    }
+    const lejos = new Map(hay.map((k) => [k, Math.abs(grado(todas[k]) - quiere) + Math.random() * 0.5])), k = hay.reduce((a, b) => (lejos.get(b) < lejos.get(a) ? b : a));
     usadas.push(k); salen.push(k);
   }
   guardarTele();
-  return salen.map((k) => sinMarca(todas[k]));
+  const van = salen.map((k) => sinMarca(todas[k]));
+  if (pica && tele.partida) (tele.partida.tandas ||= []).push({ todas, salen, van });
+  return van;
+}
+// Alguien pasó a «sin picante» a mitad del juego: lo que falta por salir se cambia por frases normales
+function enfriar() {
+  (tele.partida?.tandas || []).forEach(({ todas, salen, van }) => {
+    const suaves = revolver([...todas.keys()].filter((k) => !grado(todas[k]) && !salen.includes(k)));
+    van.forEach((_, i) => { if (grado(todas[salen[i]]) && suaves.length) van[i] = todas[suaves.pop()]; });
+  });
 }
 const limpio = (t, largo) => (typeof t === "string" ? t.replace(/\s+/g, " ").trim().slice(0, largo) : "");
 const llano = (t) => t.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9 ]/g, "").replace(/^(el|la|los|las|un|una|unos|unas|su|sus) /, "").trim();
@@ -60,7 +75,7 @@ async function pique(p) {
   const g = agrupar(votos, dicen.length), alto = Math.max(...g.map((v) => v.length));
   await suspenso();
   [...e.querySelectorAll(".papel")].forEach((t, i) => { t.append(caritas(g[i]), crear("small", dicen[i].j.nombre, "autor")); t.classList.add(alto && g[i].length === alto ? "gana" : "pierde"); sumar(p, dicen[i].j, g[i].length * 100); });
-  efecto("si"); pintarGente();
+  efecto("si"); pintarGente(); caber(e);
   await brindis(p, dicen.filter((_, i) => !g[i].length).map((d) => [d.j, 1, "Nadie votó por la tuya."]), 7500);
 }
 async function unPique(p, d) {

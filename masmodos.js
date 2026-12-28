@@ -14,6 +14,7 @@ function cerrarJuego(titulo, premio) {
   guardar();
   $("ganador").textContent = titulo;
   $("premio").textContent = premio;
+  despedirTragos();
   $("podio").replaceChildren();
   ver("final", "bien");
   petalos(); melodia([523, 659, 784, 1047]);
@@ -180,12 +181,15 @@ function turnoDeCamino() {
       return sigue("Ver quién ganó", () => cerrarJuego(j === TODOS() ? "¡Llegaron!" : `Ganó ${j.nombre}`, j === TODOS() ? "Terminaron el camino." : `${j.nombre} inventa la última penitencia y elige quién la hace.`));
     }
     $("escNota").textContent = `${nombre}: ${que}`;
+    if (t === "todos") estado.jugadores.forEach((o) => tomar(o.nombre, 1));
     if (t === "atras") { await pausa(quieto ? 0 : 450); if (await caminar(-3)) sigue(textoTurno(), siguienteTurno); return; }
     if (t === "doble") return sigue("Tirar otra vez", tirar);
     if (t === "buena" || t === "mala") return sigue("Sacar carta", () => entregar(j, t === "buena" ? "si" : "no", j === TODOS() ? "Saquen carta" : `Carta para ${j.nombre}`, textoTurno()));
     if (t === "juego") return sigue("Ver el minijuego", () => {
       const n = enRuedo().length, sirven = rango(139, 173).filter((k) => { const c = CARTAS[`si${k}`]; return c.app && c.app !== "calientes" && (c.min || 0) <= Math.max(1, n); });
-      pedida = { mazo: "si", tipo: "celular", n: azar(sirven) };
+      // Si todos juegan picante, la mitad de las veces sale uno de los subidos de tono
+      const pica = TOPES[estado.modo] && condiciones().picantes === undefined && Math.random() < 0.5;
+      pedida = pica ? azar(JUEGOS_CALIENTES.filter((c) => GRADO[c.tipo] <= TOPES[estado.modo][1])) : { mazo: "si", tipo: "celular", n: azar(sirven) };
       entregar(j, "si", "Minijuego", textoTurno());
     });
     sigue(textoTurno(), siguienteTurno);
@@ -224,6 +228,7 @@ function turnoDeBus() {
     if (!fin) abajo.append(...PARADAS[n].opciones.map(([t, si, clase]) => boton(t, clase, () => {
       const c = cartaDeBus(tiene), bien = si(c, tiene);
       pitar(bien ? 620 : 160, 0.12); vibrar(bien ? 30 : 150);
+      if (!bien) tomar(j.nombre, n < 2 ? 1 : 2);
       if (!bien) return pintar(`Fallaste: toma ${plural(n < 2 ? 1 : 2, "trago")}.`, c);
       tiene.push(c);
       guardar();
@@ -303,6 +308,7 @@ function turnoDeTorneo() {
     if (!t.marca || de(gana) === 3) { t.pasan.push(gana); t.vivos.splice(0, 2); }
     t.app = azar(DE_A_DOS.filter((x) => x !== t.app));
     armarRonda(t);
+    tomar(pierde, tragos);
     anotar(`${gana} le ganó a ${pierde}. ${pierde} toma ${plural(tragos, "trago")}`);
     guardar();
     alCerrar.push(() => turnoDeTorneo()); // al cerrarse la ventana ya está el siguiente duelo

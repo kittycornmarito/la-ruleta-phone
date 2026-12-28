@@ -395,6 +395,7 @@ function anotar(texto) {
 function irACarta(quien, buena) {
   clearInterval(reloj);
   castigado = quien;
+  deudas.forEach(([p, n]) => tomar(p.nombre, n));
   if (buena) { melodia([523, 659, 784]); petalos(); } else melodia([262, 220]);
   $("carta").dataset.mazo = buena ? "si" : "no";
   $("cartaQuien").textContent = quien === TODOS() ? "Saquen carta" : `Carta para ${quien.nombre}`;
@@ -424,12 +425,18 @@ function terminar(ganador) {
   $("ganador").textContent = !enGrupo() ? "¡Llegaron!" : empate ? "Empate" : `Ganó ${ganador.nombre}`;
   $("premio").textContent = empate ? `${lista(primeros)} hicieron ${plural(ganador.puntos)}. Inventan juntos la última penitencia.` : enGrupo() ? `${ganador.nombre} inventa la última penitencia y elige quién la hace.` : `Hicieron ${plural(ganador.puntos)}.`;
   pintarPuntos();
+  despedirTragos();
   ver("final", "bien");
   petalos(); melodia([523, 659, 784, 1047]);
 }
 
+function despedirTragos() {
+  const t = cuentaTragos();
+  $("finTragos").textContent = t ? `Tragos de esta noche: ${t}. Tomen agua.` : "";
+}
+
 function reiniciar() {
-  Object.assign(estado, { turno: 0, mesa: [], vistas: { si: [], no: [] }, historial: [], manos: null, mazoReyes: null, camino: null, bus: null, torneo: null });
+  Object.assign(estado, { turno: 0, mesa: [], vistas: { si: [], no: [] }, historial: [], manos: null, mazoReyes: null, camino: null, bus: null, torneo: null, clima: 0 });
   estado.jugadores.forEach((j) => { j.puntos = j.fallos = 0; });
   evento = null;
 }
@@ -439,7 +446,6 @@ function volverAlInicio() {
   estado.jugadores = estado.jugadores.filter((j) => j !== TODOS());
   guardar();
   ver("inicio", "mesa");
-  sumarGente();
   armar(estado.juego); // al menú, con lo que ya habían puesto
 }
 
@@ -521,12 +527,28 @@ function enRuedo() {
   return [castigado.nombre, ...otros.map(([, nombre]) => nombre)].slice(0, 8);
 }
 
+// Cuánto va de partida, de 0 a 1. Con eso suben de tono las cartas
+function avance() {
+  const { turno, jugadores, camino, meta } = estado, vueltas = turno / (jugadores.length * 6);
+  const metros = camino ? Math.max(...Object.values(camino.van)) / (camino.casillas.length - 1) : 0;
+  const puntos = juego().puntos && meta && estado.juego !== "mano" ? Math.max(...jugadores.map((j) => j.puntos)) / meta : 0;
+  return Math.min(1, Math.max(vueltas, metros, puntos) + (tele ? noche() * 0.1 : 0));
+}
+const CLIMAS = ["Tibio", "Caliente", "Hirviendo"];
+const clima = () => Math.min(2, Math.floor(avance() * 3));
+// Avisa cuando las cartas empiezan a subir de tono
+function subirClima() {
+  const va = clima(), antes = estado.clima ?? 0;
+  estado.clima = va;
+  if (va > antes && juego().picante && TOPES[estado.modo]) avisar(`Sube la temperatura: ${CLIMAS[va].toLowerCase()}`);
+}
+
 // Qué cartas le pueden salir a «castigado».
 // Quien pidió «sin picante» solo saca tranquilas. Si no queda con quién hacer las picantes, tampoco salen
 function condiciones() {
   const { modo, baraja, solo, jugadores } = estado;
   const sin = jugadores.filter((j) => j.tranqui).length, quedan = jugadores.length - sin;
-  return { modo, baraja, solo, n: enRuedo().length, picantes: !sin ? undefined : castigado.tranqui || quedan < 2 ? 0 : quedan };
+  return { modo, baraja, solo, calor: avance(), n: enRuedo().length, picantes: !sin ? undefined : castigado.tranqui || quedan < 2 ? 0 : quedan };
 }
 
 function mostrarCarta() {
@@ -581,6 +603,7 @@ function siguienteTurno() {
   const ganador = ganadorSiTermina();
   if (ganador) return terminar(ganador);
   estado.turno++;
+  subirClima();
   guardar();
   nuevoTurno();
   // En los modos fuertes se toma más, así que el agua llega más seguido
@@ -719,6 +742,12 @@ function turnoDeMinijuego() {
   mostrarCarta();
 }
 function abrirLista() {
+  const escoger = (cual) => {
+    $("hojaLista").close();
+    pedida = cual;
+    if (!$("inicio").hidden) $("formInicio").requestSubmit(); else mostrarCarta();
+    if (CARTAS[cual.mazo + cual.n].app && !$("carta").hidden) $("btnJugar").click(); // de una vez a la ventana del juego
+  };
   // Solo los que se pueden jugar con los que hay
   const cuantos = estado.jugadores.length;
   let faltan = 0;
@@ -730,19 +759,15 @@ function abrirLista() {
       if ((c.min || 0) > cuantos) { faltan++; return; }
       const li = crear("li"), boton = crear("button", c.titulo);
       boton.type = "button";
-      boton.onclick = () => {
-        $("hojaLista").close();
-        pedida = { mazo: "si", tipo, n };
-        if (!$("inicio").hidden) {
-          $("formInicio").requestSubmit();
-        } else mostrarCarta();
-        if (c.app && !$("carta").hidden) $("btnJugar").click(); // de una vez a la ventana del juego
-      };
+      boton.onclick = () => escoger({ mazo: "si", tipo, n });
       li.append(boton);
       ul.append(li);
     }));
     return ul.children.length ? [crear("h3", TIPOS[tipo].nombre), ul] : [];
   }));
+  const calientes = crear("ul", null, "minis");
+  calientes.append(...JUEGOS_CALIENTES.map((c) => { const li = crear("li"), b = crear("button", CARTAS[c.mazo + c.n].titulo); b.type = "button"; b.onclick = () => escoger(c); li.append(b); return li; }));
+  $("listaMini").append(crear("h3", "Subidos de tono"), crear("p", "Solo si los dos quieren. Cualquiera puede parar.", "nota-lista"), calientes);
   if (faltan) $("listaMini").append(crear("p", `Con más jugadores salen otros ${faltan}.`, "nota-lista"));
   $("hojaLista").showModal();
 }
@@ -812,7 +837,6 @@ let armando = "ruleta";
 function portada() {
   $("portada").hidden = false;
   $("formInicio").hidden = true;
-  sumarGente();
   scrollTo(0, 0);
 }
 function armar(cual) {
@@ -937,7 +961,7 @@ $("btnAjustar").onclick = () => { $("hojaPartida").close(); volverAlInicio(); };
 
 document.querySelectorAll("[data-hoja]").forEach((b) => {
   b.onclick = () => {
-    pintarMesa(); pintarPuntos(); $(b.dataset.hoja).showModal(); if (b.dataset.hoja === "hojaReglas") abrirLibro();
+    pintarMesa(); pintarPuntos(); pintarTragos(); $(b.dataset.hoja).showModal(); if (b.dataset.hoja === "hojaReglas") abrirLibro();
   };
 });
 document.querySelectorAll("dialog").forEach((d) => {
@@ -954,6 +978,7 @@ const elenco = (id, marco, dibujo) => {
 };
 elenco("elencoPortada", "4 20 232 127", V(54, "risa", [-36, -72], [44, -58]) + B(122, "picaro", [-40, -50], [40, -54]) + L(190, "feliz", [-42, -58], [34, -78]));
 elenco("elencoFinal", "4 12 232 135", B(48, "risa", [-38, -70], [32, -56], { s: 0.8 }) + V(120, "rey", ...ARRIBA) + `<g>${O("corona", 120, 48, 0.44)}</g>` + L(192, "risa", [-34, -56], [38, -70], { s: 0.9 }));
+prepararTragos();
 registrarPropias(estado.propias);
 pintarSonido();
 pintarTableros();

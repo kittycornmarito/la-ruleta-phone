@@ -228,3 +228,15 @@
 #mando.en-pausa .vm { opacity: .5; pointer-events: none; }
 @media (max-height: 600px) { .vm { padding-top: 12px; gap: 10px; } .vm h1 { font-size: 1.8rem; } .vm h1.larga { font-size: 1.4rem; } .opciones-mando button { min-height: 54px; } .gente-mando .muneco { width: 42px; } .escoger-muneco button { min-height: 0; height: 74px; } .doce button { min-height: 56px; } .golpe { min-height: 220px; } }
 @media (prefers-reduced-motion: reduce) { #tele *, #mando * { animation-duration: .01ms !important; animation-delay: 0s !important; transition-duration: .01ms !important; } }
+
+/* Tragos y subidos de tono */
+#mandoTragos { margin-left: auto; min-height: 44px; min-width: 52px; padding: 0 8px; display: flex; align-items: center; gap: 4px; } #mandoTragos .ficha { width: 22px; } #mandoTragos b { font: 900 1.3rem/1 var(--rotulo); }
+.mis-tragos { display: flex; align-items: center; justify-content: center; gap: 26px; margin: 14px 0; } .mis-tragos button { width: 64px; height: 64px; } .mis-tragos b { font-size: 3rem; }
+#teleGente li { position: relative; } .lleva-tragos { position: absolute; top: -.5em; right: -.35em; display: flex; align-items: center; gap: .1em; padding: .1em .4em .15em .25em; border-radius: .4em; background: #ffd23f; color: #2a0d12; font: 900 1.05em/1 var(--rotulo); } .lleva-tragos .ficha { width: 1.1em; }
+.e-menu.con-tono { grid-template-rows: auto minmax(0, 1.35fr) auto minmax(0, 2.7fr) auto minmax(0, 1.35fr); } .con-tono .detalle { grid-row: 1 / 7; } .afiches.de-tono { grid-template-columns: repeat(4, 1fr); } .de-tono .ficha { width: 3.4em; } .de-tono b { font-size: 1.2em; }
+@media (orientation: portrait) { .e-menu.con-tono { grid-template-rows: auto auto minmax(0, 1.4fr) auto minmax(0, 3fr) auto minmax(0, 2fr); } .con-tono .detalle { grid-row: auto; } .afiches.de-tono { grid-template-columns: repeat(2, 1fr); } }
+@media (orientation: landscape) { .con-tono .afiches:not(.chicos) .afiche { flex-direction: row; gap: .5em; padding: .3em .7em; } .con-tono .afiches:not(.chicos) .ficha { width: 2.5em; flex: none; } .con-tono .afiches:not(.chicos) b { text-align: left; font-size: 1.2em; min-width: 0; } .con-tono .afiches:not(.chicos, .de-tono) .afiche { gap: .25em; padding: .3em .4em; } .con-tono .afiches:not(.chicos, .de-tono) .ficha { width: 1.7em; } .con-tono .afiches:not(.chicos, .de-tono) b { font-size: 1.05em; } }
+.gente-mando button:not(:has(.muneco)) { background: #f2d9b4; justify-content: center; }
+#teleGente small { white-space: nowrap; }
+@media (orientation: landscape) { .con-tono .afiches:not(.chicos) .no-da { flex-direction: column; gap: .1em; } .con-tono .afiches:not(.chicos) .no-da .ficha { display: none; } .con-tono .afiches:not(.chicos) .no-da b { text-align: center; } }
+@media (orientation: portrait) { .con-tono .afiches:not(.chicos) .afiche { flex-direction: row; gap: .5em; } .con-tono .afiches:not(.chicos) .ficha { width: 2em; flex: none; } .con-tono .afiches:not(.chicos) .no-da .ficha { display: none; } }

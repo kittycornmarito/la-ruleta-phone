@@ -77,12 +77,7 @@ function enlace(texto, fn) {
 function sacarTres(c) {
   const vistas = { si: [...estado.vistas.si], no: [...estado.vistas.no] }, tres = [];
   for (const mazo of ["si", "no", azar(["si", "no"])]) {
-    let carta, intentos = 20;
-    do {
-      if (carta) vistas[mazo].splice(vistas[mazo].indexOf(carta.n), 1);
-      if (intentos === 10) vistas[mazo] = []; // quedan muy pocas y son del mismo tipo: se baraja otra vez
-      carta = sacarCarta(mazo, c, vistas[mazo]);
-    } while (tres.some((o) => o.tipo === carta.tipo) && --intentos);
+    const carta = sacarCarta(mazo, { ...c, evita: tres.map((o) => o.tipo) }, vistas[mazo]);
     tres.push({ ...carta, orden: enRuedo() });
   }
   const usar = (carta) => {
@@ -129,14 +124,14 @@ function turnoDeTres() {
 
 /* ---------- Mano secreta ---------- */
 let jugada = null; // { de, carta }: la carta que se está cumpliendo y quién la jugó
-const sacarParaMano = (mazo) => sacarCarta(mazo, { ...condiciones(), sinMinis: true }, estado.vistas[mazo]);
+const sacarParaMano = (mazo, calor = avance()) => sacarCarta(mazo, { ...condiciones(), sinMinis: true, calor }, estado.vistas[mazo]);
 const picante = (c) => !esTranquila(c.mazo, c.n);
 
 function repartirManos() {
   estado.manos = {};
   estado.jugadores.forEach((j) => {
     castigado = j;
-    estado.manos[j.nombre] = Array.from({ length: enMano() }, (_, i) => sacarParaMano(i % 2 ? "no" : "si"));
+    estado.manos[j.nombre] = Array.from({ length: enMano() }, (_, i) => sacarParaMano(i % 2 ? "no" : "si", i / (enMano() - 1)));
   });
 }
 function turnoDeMano() {
@@ -187,6 +182,9 @@ function leerCarta(j, mano, c) {
 
 // Botones de abajo de la carta: ¿la cumplió o no?
 function cerrarCarta(hecha) {
+  // «Si no lo haces, 2 tragos»: si dicen que no la hizo, se anotan
+  const [si, cuanto] = CARTAS[cartaActual.mazo + cartaActual.n]?.pena || [];
+  if (!hecha && typeof cuanto === "number" && /^Si (no|te)\b/.test(si) && !NEGARSE_GRATIS.includes(cartaActual.tipo)) tomar(castigado.nombre, cuanto);
   if (estado.juego === "tres") {
     if (hecha) castigado.puntos++;
     anotar(hecha ? `${castigado.nombre} cumplió su carta: +1` : `${castigado.nombre} no ganó punto`);
@@ -255,6 +253,9 @@ function destaparRey() {
     ? `${azar(FAMILIAS.flatMap((f) => f.categorias).filter((c) => c.nivel === 1 && !c.contiene)).nombre}. Por turnos, digan una sin repetir. Quien falle toma 1 trago.`
     : n === 13 ? (ultimo ? "El vaso del centro es tuyo. Si es mucho, repártelo con quien quiera ayudarte." : `Echa un poco de tu bebida en el vaso del centro. ${quedan === 2 ? "Falta 1 rey" : `Faltan ${quedan - 1} reyes`}.`)
     : deDos ? deDos[1](siguiente().nombre) : REYES[n][1];
+  // En estas la carta dice quién toma
+  if (n === 3) tomar(jugador().nombre, 1);
+  if (n === 2 && deDos) tomar(siguiente().nombre, 2);
   pitar(520, 0.08, 0, 0.12, "triangle"); vibrar(ultimo ? [80, 50, 200] : 20);
   rotular("btnRey", ultimo ? "Terminar" : textoSigue());
   $("btnRey").onclick = () => {

@@ -20,9 +20,11 @@ function abrirLibro() {
 const capitulos = () => [...document.querySelectorAll("#hojas section:not(.portadilla)")];
 const paginaDe = (el) => {
   const h = $("hojas"), titulo = el.querySelector("h3") || el;
-  return Math.round((titulo.getBoundingClientRect().left - h.getBoundingClientRect().left + h.scrollLeft) / (LIBRO.ancho + HUECO));
+  const marco = h.getBoundingClientRect(), escala = marco.width / h.offsetWidth || 1; // mientras la ventana se abre se ve más chica
+  return Math.round(((titulo.getBoundingClientRect().left - marco.left) / escala + h.scrollLeft) / (LIBRO.ancho + HUECO));
 };
 
+document.fonts?.addEventListener?.("loadingdone", () => medirLibro()); // al llegar las letras cambia lo que cabe en cada página
 function medirLibro() {
   if (!$("hojaReglas").open) return;
   const h = $("hojas");

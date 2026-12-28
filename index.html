@@ -81,8 +81,8 @@
             <label><input type="radio" name="modo" value="suave"><span><b>Suave</b>Sin besos ni prendas. Dado hasta 3.</span></label>
             <label><input type="radio" name="modo" value="completo"><span><b>Completo</b>Con besos y prendas. Dado hasta 6.</span></label>
             <label><input type="radio" name="modo" value="dificil"><span><b>Difícil</b>Más palabras, menos tiempo y dado de 8.</span></label>
-            <label><input type="radio" name="modo" value="caliente"><span><b>Caliente</b>Muchas cartas para subir la temperatura.</span></label>
-            <label><input type="radio" name="modo" value="muycaliente"><span><b>Muy caliente</b>Difícil y Caliente juntos, sin censura.</span></label>
+            <label><input type="radio" name="modo" value="caliente"><span><b>Caliente</b>Casi todo es caliente y va subiendo.</span></label>
+            <label><input type="radio" name="modo" value="muycaliente"><span><b>Muy caliente</b>Difícil, sin censura y subiendo de tono.</span></label>
           </div>
         </fieldset>
         <fieldset data-ajuste="meta">
@@ -178,6 +178,7 @@
         <button id="btnPiramide" class="pide" type="button">Abrir la pirámide</button>
         <button id="btnMesa" type="button">Dejar en la mesa</button>
         <button id="btnOtra" type="button">Cambiar carta</button>
+        <button id="btnAnotar" type="button">Anotar tragos</button>
       </div>
       <div class="cierre">
         <button class="principal segundo" id="btnNo" type="button" hidden><span></span></button>
@@ -189,6 +190,7 @@
       <h1 class="letrero" id="ganador"></h1>
       <p class="premio" id="premio"></p>
       <ol id="podio" class="puntos"></ol>
+      <p class="fin-tragos" id="finTragos"></p>
       <div class="elenco ficha" id="elencoFinal"></div>
       <button class="principal" id="btnRevancha" type="button"><span>Nueva partida</span></button>
       <button class="plano" id="btnCambiar" type="button">Cambiar jugadores o modo</button>
@@ -197,6 +199,7 @@
     <nav class="pie" id="pie" hidden>
       <button type="button" data-hoja="hojaMesa" id="btnVerMesa">Mesa <span id="numMesa"></span></button>
       <button type="button" data-hoja="hojaPuntos" id="btnPuntos">Puntos</button>
+      <button type="button" data-hoja="hojaTragos">Tragos</button>
       <button type="button" data-hoja="hojaReglas">Reglas</button>
       <button type="button" data-hoja="hojaPartida" id="btnPartida">Nueva partida</button>
     </nav>
@@ -221,6 +224,13 @@
       <h3>Lo último que pasó</h3>
       <ul id="listaHistorial" class="historial"></ul>
     </div>
+  </dialog>
+
+  <dialog id="hojaTragos" aria-labelledby="t11">
+    <div class="hoja-cab"><h2 id="t11">¿Quién tomó?</h2><button type="button" class="cerrar">Cerrar</button></div>
+    <p>Los de las palabras y los minijuegos con ganador se suman solos. Los demás anótenlos aquí. Si alguien no quiere más, sigue jugando con agua.</p>
+    <ul id="listaTragos" class="cuenta-tragos"></ul>
+    <button type="button" class="plano" id="btnCeroTragos">Volver todos a cero</button>
   </dialog>
 
   <dialog id="hojaPartida" aria-labelledby="t4">
@@ -336,9 +346,19 @@
           <h3>Cartas calientes</h3>
           <p>Nada es obligatorio. Cualquiera puede decir que no, antes o en la mitad, sin dar explicaciones y sin tomar: se cambia la carta y ya.</p>
           <p>Solo participa quien diga que sí. Si alguien está muy tomado, no juega estas cartas.</p>
+          <h4>El tono sube solo</h4>
+          <p>En Caliente y Muy caliente, si nadie juega sin picante, casi todas las cartas son calientes. Empiezan suaves y suben a medida que avanza la partida.</p>
+          <p>Con varios celulares pasa igual cuando el tono es «Picante» o «Muy picante». Además salen cuatro juegos que solo se ven así.</p>
+          <p>En esos juegos primero se pregunta en secreto quién quiere. Nadie se entera de quién dijo que no. Nada de fotos ni videos.</p>
           <h4>Sin picante</h4>
           <p>A quien lo tenga marcado no le salen cartas de besos, prendas, sexo, ex ni confesiones, y los demás no lo pueden escoger para ellas.</p>
           <p>Se marca junto al nombre antes de empezar, o durante el juego en el botón de abajo.</p>
+        </section>
+        <section>
+          <h3>Contador de tragos</h3>
+          <p>Lleva la cuenta de cada persona. Los tragos por palabras que faltaron, los de los juegos con ganador y los que reparte la pantalla se suman solos.</p>
+          <p>Los demás se anotan con el botón «Tragos» de abajo. Con varios celulares, cada uno corrige los suyos tocando el vasito de arriba.</p>
+          <p>Cada 8 tragos recuerda tomar agua. No es una competencia: quien quiera parar, para, y sigue jugando.</p>
         </section>
         <section>
           <h3>Las cartas</h3>
@@ -389,7 +409,7 @@
   </div>
 
   <div id="mando" hidden>
-    <header><div id="mandoYo"></div><button type="button" id="mandoOpc">Opciones</button></header>
+    <header><div id="mandoYo"></div><button type="button" id="mandoTragos"></button><button type="button" id="mandoOpc">Opciones</button></header>
     <main id="mandoCuerpo"></main>
     <p class="mando-corte">Se cayó la conexión. Volviendo…</p>
     <p class="mando-tele">La pantalla se desconectó. Espérenla un momento.</p>
@@ -408,6 +428,7 @@
   <script src="modalidades.js"></script>
   <script src="masmodos.js"></script>
   <script src="propias.js"></script>
+  <script src="tragos.js"></script>
   <script src="transiciones.js"></script>
   <script src="red.js"></script>
   <script src="qr.js"></script>
@@ -417,6 +438,7 @@
   <script src="juego.js"></script>
   <script src="libro.js"></script>
   <script src="fiesta.js"></script>
+  <script src="picante.js"></script>
   <script src="mando.js"></script>
 </body>
 </html>

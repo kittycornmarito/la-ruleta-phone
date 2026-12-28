@@ -10,13 +10,15 @@ const TIEMPO = { corto: ["Con afán", 0.7], normal: ["Normal", 1], largo: ["Sin 
 const conectados = () => tele.gente.filter((j) => j.en);
 const presente = (j) => j.en || Date.now() - j.seFue < GRACIA; // una caída corta no lo deja por fuera
 const buscar = (nombre) => tele.gente.find((j) => j.nombre === nombre);
+const noche = () => Math.min(4, tele?.calientes || 0); // cuántos juegos con picante van hoy: con eso arranca más arriba el siguiente
+const sePuede = (id) => conectados().length >= FIESTA[id].min && (!FIESTA[id].picante || conPicante());
 const conPicante = () => ["picante", "muy"].includes(tele.fuerza) && !conectados().some((j) => j.tranqui);
 const poniendo = (frases, nombre) => azar(frases).replaceAll("{}", nombre);
 
 /* ---------- Abrir, guardar y cerrar la sala ---------- */
 async function abrirTele(guardada) {
   if (!redSirve()) return avisar("Este navegador es muy viejo para jugar en varios celulares");
-  tele = { codigo: codigoNuevo(), llave: aTexto(crypto.getRandomValues(new Uint8Array(32))), id: idNuevo(), gente: [], fuerza: "normal", tiempo: "normal", voz: false, musica: true, jefe: null, usadas: {}, ...guardada, partida: null, en: "sala", propio: null };
+  tele = { codigo: codigoNuevo(), llave: aTexto(crypto.getRandomValues(new Uint8Array(32))), id: idNuevo(), gente: [], fuerza: "normal", tiempo: "normal", voz: false, musica: true, jefe: null, usadas: {}, calientes: 0, ...guardada, partida: null, en: "sala", propio: null };
   tele.gente.forEach((j) => Object.assign(j, { en: false, seFue: 0, n: Date.now() % 1e9, al: null, v: null }));
   document.body.className = "en-tele";
   $("tele").hidden = false;
@@ -46,9 +48,9 @@ async function abrirTele(guardada) {
 }
 function guardarTele() {
   if (!tele) return;
-  const { codigo, llave, id, gente, fuerza, tiempo, voz, musica, jefe, usadas, motor } = tele;
-  const suya = gente.map(({ id: i, nombre, muneco: m, tranqui, coronas, cartas }) => ({ id: i, nombre, muneco: m, tranqui, coronas, cartas }));
-  try { sessionStorage.setItem(GUARDA_TELE, JSON.stringify({ codigo, llave, id, gente: suya, fuerza, tiempo, voz, musica, jefe, usadas, motor, ...(motor ? { estado } : {}) })); } catch { /* sin espacio: la sala sigue, pero no aguanta una recarga */ }
+  const { codigo, llave, id, gente, fuerza, tiempo, voz, musica, jefe, usadas, calientes, motor } = tele;
+  const suya = gente.map(({ id: i, nombre, muneco: m, tranqui, coronas, tragos, cartas }) => ({ id: i, nombre, muneco: m, tranqui, coronas, tragos, cartas }));
+  try { sessionStorage.setItem(GUARDA_TELE, JSON.stringify({ codigo, llave, id, gente: suya, fuerza, tiempo, voz, musica, jefe, usadas, calientes, motor, ...(motor ? { estado } : {}) })); } catch { /* sin espacio: la sala sigue, pero no aguanta una recarga */ }
 }
 async function cerrarTele() {
   const { red, partida } = tele;
@@ -68,7 +70,7 @@ addEventListener("online", () => (tele || mando)?.red?.despertar());
 /* ---------- Mensajes ---------- */
 function mandarVista(j) {
   if (!j.v) return;
-  tele.red?.enviar({ t: "vista", para: j.id, n: j.n, v: j.v.k === "texto" && typeof j.borrador === "string" ? { ...j.v, lleva: j.borrador } : j.v, yo: { nombre: j.nombre, muneco: j.muneco, jefe: j.id === tele.jefe, tranqui: !!j.tranqui }, tinte: $("tele").dataset.tinte || "", jugando: !!tele.partida || !!tele.motor, pausa: !!tele.partida?.pausa });
+  tele.red?.enviar({ t: "vista", para: j.id, n: j.n, v: j.v.k === "texto" && typeof j.borrador === "string" ? { ...j.v, lleva: j.borrador } : j.v, yo: { nombre: j.nombre, muneco: j.muneco, jefe: j.id === tele.jefe, tranqui: !!j.tranqui, tragos: j.tragos || 0 }, tinte: $("tele").dataset.tinte || "", jugando: !!tele.partida || !!tele.motor, pausa: !!tele.partida?.pausa });
 }
 // Le pone otra pantalla a un celular. al(respuesta) se llama cuando conteste
 function poner(j, v, al = null) {
@@ -103,7 +105,7 @@ function recibirTele(m) {
     tele.red.enviar({ t: "ok", para: j.id, k: m.k });
     if (j.op === m.k) return;
     j.op = m.k;
-    if (m.que === "tranqui") cambiarTono(j, !!m.x); else if (j.id === tele.jefe) opcion(m.que, m.x); else if (m.que === "sacar" && m.x === j.nombre) sacar(j);
+    if (m.que === "tranqui") cambiarTono(j, !!m.x); else if (m.que === "tragos") tomar(j.nombre, m.x > 0 ? 1 : -1); else if (j.id === tele.jefe) opcion(m.que, m.x); else if (m.que === "sacar" && m.x === j.nombre) sacar(j);
   }
 }
 const limpiarNombre = (t) => String(t ?? "").normalize("NFC").replace(/[^\p{L}\p{N} .'!?-]/gu, "").replace(/\s+/g, " ").trim().slice(0, 12).trim();
@@ -124,7 +126,7 @@ function entra(m) {
     tele.gente.splice(tele.gente.indexOf(ido), 1);
   }
   const libres = Object.keys(MUNECOS).filter((k) => !tele.gente.some((o) => o.muneco === k));
-  j = { id: m.de, nombre, muneco: azar(libres), tranqui: false, coronas: 0, cartas, en: true, visto: Date.now(), seFue: 0, n: Date.now() % 1e9, op: null };
+  j = { id: m.de, nombre, muneco: azar(libres), tranqui: false, coronas: 0, tragos: 0, cartas, en: true, visto: Date.now(), seFue: 0, n: Date.now() % 1e9, op: null };
   tele.gente.push(j);
   tele.jefe ||= j.id;
   guardarTele();
@@ -202,6 +204,11 @@ function cambiarTono(j, si) {
   const suyo = tele.motor && estado.jugadores.find((o) => o.nombre === j.nombre);
   if (suyo) suyo.tranqui = si;
   guardarTele();
+  if (si && tele.partida && !tele.partida.fin) {
+    if (FIESTA[tele.partida.id].picante) { irAlMenu(); return avisar("Alguien sigue sin picante: cambiamos de juego"); }
+    enfriar();
+  }
+  if (tele.en === "menu") pintarMenu();
   ["sala", "menu"].includes(tele.en) && tele.paraJefe ? repartirJefe() : reavisar(j);
 }
 const nombreJefe = () => tele.gente.find((j) => j.id === tele.jefe)?.nombre || "quien entre primero";
@@ -278,6 +285,7 @@ function pintarGente(nuevo) {
     li.style.setProperty("--suyo", MUNECOS[j.muneco][1]);
     const puntos = tele.partida ? tele.partida.puntos.get(j.id) : suma ? estado.jugadores.find((o) => o.nombre === j.nombre)?.puntos : null, nota = !j.en ? "se cayó" : puntos != null ? String(puntos) : j.coronas ? plural(j.coronas, "corona") : "";
     li.append(muneco(j.muneco, !j.en ? "mareado" : j.estado === "listo" ? "risa" : j.estado === "piensa" ? "duda" : "feliz"), crear("b", j.nombre), crear("small", nota));
+    if (j.tragos) { const t = crear("span", j.tragos, "lleva-tragos"); t.setAttribute("aria-label", plural(j.tragos, "trago")); t.prepend(dibujito("vaso")); li.append(t); }
     return li;
   }));
   if (tele.en === "sala") pintarSala(nuevo);
@@ -340,31 +348,39 @@ function irAlMenu() {
   $("tele").dataset.en = "menu";
   guardarTele();
   // Se propone uno que no hayan jugado hoy
-  const sirven = Object.keys(FIESTA).filter((id) => conectados().length >= FIESTA[id].min);
-  tele.sel = sirven.find((id) => !tele.jugados?.includes(id)) || sirven[0] || Object.keys(FIESTA)[0];
+  const sirven = Object.keys(FIESTA).filter(sePuede), nuevos = sirven.filter((id) => !tele.jugados?.includes(id));
+  tele.sel = nuevos.find((id) => FIESTA[id].picante) || nuevos[0] || sirven[0] || Object.keys(FIESTA)[0];
   pintarMenu(); pintarGente();
   preguntarJefe({
-    hacer: () => ({ k: "menu", sel: tele.sel, fuerza: tele.fuerza, tiempo: tele.tiempo, voz: tele.voz, tranquis: conectados().filter((j) => j.tranqui).length, juegos: Object.entries(FIESTA).map(([id, g]) => ({ id, nombre: g.nombre, que: g.que, motor: !!g.motor, falta: conectados().length < g.min ? g.min : 0 })) }),
+    hacer: () => ({ k: "menu", sel: tele.sel, fuerza: tele.fuerza, tiempo: tele.tiempo, voz: tele.voz, tranquis: conectados().filter((j) => j.tranqui).length, juegos: Object.entries(FIESTA).map(([id, g]) => ({ id, nombre: g.nombre, que: g.que, motor: !!g.motor, picante: !!g.picante, falta: conectados().length < g.min ? g.min : 0 })).filter((g) => !g.picante || conPicante()) }),
     otros: () => mirar("Mira la pantalla", `${nombreJefe()} está escogiendo a qué jugar.`),
     al: (x) => {
       if (x?.que === "ver" && FIESTA[x.id]) { tele.sel = x.id; efecto("pop"); }
-      if (FUERZAS[x?.fuerza]) tele.fuerza = x.fuerza;
+      if (FUERZAS[x?.fuerza]) {
+        tele.fuerza = x.fuerza;
+        // Los subidos de tono aparecen o se van con el tono
+        const primero = Object.keys(FIESTA).find((id) => FIESTA[id].picante && sePuede(id) && !tele.jugados?.includes(id));
+        if (primero && !FIESTA[tele.sel].picante) tele.sel = primero; else if (FIESTA[tele.sel].picante && !conPicante()) tele.sel = Object.keys(FIESTA).find(sePuede) || Object.keys(FIESTA)[0];
+      }
       if (TIEMPO[x?.tiempo]) tele.tiempo = x.tiempo;
       if (typeof x?.voz === "boolean") { tele.voz = x.voz; decir("Listo, ahora leo en voz alta."); }
       if (x?.que === "sala") return irALaSala();
       if (x?.que === "azar") return jugarAlAzar();
-      if (x?.que === "jugar" && FIESTA[x.id] && conectados().length >= FIESTA[x.id].min) return jugarFiesta(x.id);
+      if (x?.que === "jugar" && FIESTA[x.id] && sePuede(x.id)) return jugarFiesta(x.id);
       guardarTele(); pintarMenu(); repartirJefe();
     },
   });
 }
 function jugarAlAzar() {
-  const hay = Object.keys(FIESTA).filter((id) => conectados().length >= FIESTA[id].min && !FIESTA[id].motor), nuevos = hay.filter((id) => !tele.jugados?.includes(id));
-  if (hay.length) jugarFiesta(azar(nuevos.length ? nuevos : hay));
+  const hay = Object.keys(FIESTA).filter((id) => sePuede(id) && !FIESTA[id].motor), nuevos = hay.filter((id) => !tele.jugados?.includes(id));
+  // Con todos jugando picante, primero salen los subidos de tono
+  const deTono = nuevos.filter((id) => FIESTA[id].picante);
+  if (hay.length) jugarFiesta(azar(deTono.length ? deTono : nuevos.length ? nuevos : hay));
 }
 function pintarMenu() {
+  if (FIESTA[tele.sel].picante && !conPicante()) tele.sel = Object.keys(FIESTA).find(sePuede) || Object.keys(FIESTA)[0];
   const hay = conectados().length, g = FIESTA[tele.sel];
-  const lista_ = (motor) => Object.entries(FIESTA).filter(([, o]) => !!o.motor === motor).map(([id, o]) => {
+  const lista_ = (motor, picante = false) => Object.entries(FIESTA).filter(([, o]) => !!o.motor === motor && !!o.picante === picante).map(([id, o]) => {
     const b = crear("button", null, `afiche${id === tele.sel ? " sel" : ""}${hay < o.min ? " no-da" : ""}`);
     b.type = "button";
     b.style.setProperty("--c", o.color); b.style.setProperty("--l", contraste(o.color));
@@ -382,7 +398,9 @@ function pintarMenu() {
   suerte.type = "button"; suerte.append(dibujito("dado"), crear("b", "Al azar"));
   suerte.onclick = jugarAlAzar;
   uno.append(...lista_(false), suerte); dos.append(...lista_(true));
-  escena("e-menu", ficha_, crear("h3", "Todos al tiempo"), uno, crear("h3", "Por turnos, con cartas"), dos);
+  const tono = crear("div", null, "afiches de-tono");
+  if (conPicante()) tono.append(...lista_(false, true));
+  escena(`e-menu${tono.children.length ? " con-tono" : ""}`, ficha_, tono.children.length && [crear("h3", "Subidos de tono"), tono], crear("h3", "Todos al tiempo"), uno, crear("h3", "Por turnos, con cartas"), dos);
 }
 
 /* ---------- Tiempo y respuestas ---------- */
@@ -462,6 +480,7 @@ async function jugarFiesta(id) {
   const g = FIESTA[id];
   tele.jugados = [...(tele.jugados || []).filter((x) => x !== id), id].slice(-Object.keys(FIESTA).length + 4);
   tele.paraJefe = null; tele.vistaOtros = null;
+  if (conPicante() && (g.picante || g.motor || CON_TONO.includes(id))) tele.calientes = (tele.calientes || 0) + 1;
   if (g.motor) return empezarMotor(id);
   if (tele.partida) tele.partida.viva = false;
   const gente = conectados(), p = tele.partida = { id, viva: true, gente, puntos: new Map(gente.map((j) => [j.id, 0])) };
@@ -498,6 +517,7 @@ async function brindis(p, lista_, ms = 5500) {
   quitarBrindis();
   $("tele").append(franja); // tapa la fila de la gente mientras toman
   achicar(franja);
+  suma.forEach(({ n }, j) => tomar(j.nombre, n, true));
   tele.gente.forEach((j) => (suma.has(j) ? poner(j, { k: "toma", n: suma.get(j).n, texto: suma.get(j).por }) : poner(j, mirar("Te salvaste", suma.size ? "Brinda por los que toman." : "Esta vez nadie toma.", "risa"))));
   if (suma.size) { efecto("toma"); decir(`${texto}.`); }
   await andar(ms);
@@ -530,16 +550,21 @@ async function podio(p, g) {
   caja.append(...orden.slice(0, 3).map((j, i) => { const f = persona(j, ganan.includes(j) ? "rey" : i === 1 ? "risa" : "feliz", plural(pts(j))); f.classList.add(`p${i + 1}`); if (ganan.includes(j)) f.prepend(dibujito("corona")); return f; }));
   resto.append(...orden.slice(3).map((j, i) => { const li = crear("li"); li.append(crear("b", `${puesto(j)}. ${j.nombre}`), crear("span", String(pts(j)))); return li; }));
   const orden_ = [pierden.length ? `${lista(pierden.map((j) => j.nombre))} ${pierden.length > 1 ? "toman" : "toma"} 2.` : "Empate total: brindan todos.", pierden.length ? `${lista(ganan.map((j) => j.nombre))} ${ganan.length > 1 ? "reparten" : "reparte"} 3 tragos.` : ""].join(" ");
-  escena("e-podio", crear("h1", ganan.length > 1 ? "Empate" : `Ganó ${ganan[0].nombre}`), caja, orden.length > 3 && resto, crear("p", orden_, "orden"), crear("p", "Tomen agua antes del próximo.", "agua"));
+  const e = escena("e-podio", crear("h1", ganan.length > 1 ? "Empate" : `Ganó ${ganan[0].nombre}`), caja, orden.length > 3 && resto, crear("p", orden_, "orden"), crear("p", "Tomen agua antes del próximo.", "agua"));
   melodia([523, 659, 784, 1047]); petalos($("tele"));
   decir(`${ganan.length > 1 ? "Empate entre " : "Ganó "}${lista(ganan.map((j) => j.nombre))}. ${orden_}`);
   pintarGente();
+  // Quienes ganaron escogen en su celular a quién le mandan los suyos
+  const mandados = pierden.length ? await mandan(p, ganan.filter((j) => tele.gente.includes(j) && j.en), ganan.length > 1 ? 1 : 3) : [];
+  await brindis(p, pierden.length ? [...pierden.map((j) => [j, 2, `Quedaste al final con ${plural(pts(j))}.`]), ...mandados] : p.gente.map((j) => [j, 1, "Empate total: brindan todos."]), 5000);
+  const llevan = [...tele.gente].filter((j) => j.tragos).map((j) => `${j.nombre} ${j.tragos}`).join(", ");
+  if (llevan) { e.querySelector(".orden").textContent = `Tragos de la noche: ${llevan}.`; caber(e); }
   p.fin = true;
-  const suya = (j) => (ganan.includes(j) && pierden.length ? mirar("¡Ganaste!", "Reparte 3 tragos entre quienes quieras.", "rey") : pierden.includes(j) ? { k: "toma", n: 2, texto: `Quedaste al final con ${plural(pts(j))}.` } : !p.puntos.has(j.id) ? mirar("Mira la pantalla") : !pierden.length ? mirar("Empate total", "Brinden todos.", "risa") : mirar(`Puesto ${puesto(j)}`, "Te salvaste. Tómate un vaso de agua."));
+  const suya = (j) => (ganan.includes(j) && pierden.length ? mirar("¡Ganaste!", `Con ${plural(pts(j))}.`, "rey") : !p.puntos.has(j.id) ? mirar("Mira la pantalla") : !pierden.length ? mirar("Empate total", "Brinden todos.", "risa") : mirar(`Puesto ${puesto(j)}`, "Te salvaste. Tómate un vaso de agua."));
   preguntarJefe({
-    hacer: (j) => ({ k: "botones", titulo: suya(j).titulo || "Te toca tomar 2", lineas: [suya(j).texto], botones: [{ i: "menu", t: "Escoger otro juego", c: "principal" }, { i: "otra", t: `Otra vez ${g.nombre}` }] }),
+    hacer: (j) => ({ k: "botones", titulo: suya(j).titulo, lineas: [suya(j).texto], botones: [{ i: "menu", t: "Escoger otro juego", c: "principal" }, { i: "otra", t: `Otra vez ${g.nombre}` }] }),
     otros: suya,
-    al: (x) => (x === "otra" && conectados().length >= g.min ? jugarFiesta(p.id) : x === "menu" || x === "otra" ? irAlMenu() : undefined),
+    al: (x) => (x === "otra" && sePuede(p.id) ? jugarFiesta(p.id) : x === "menu" || x === "otra" ? irAlMenu() : undefined),
   });
 }
 
@@ -652,6 +677,7 @@ function appEnCelular(nombre, titulo, orden, alDecidir) {
   tele.gente.forEach((o) => { if (o !== j) poner(o, mirar(titulo, `Se juega en el celular de ${j.nombre}.`)); });
   tele.ultimo = "";
   poner(j, { k: "app", nombre, titulo, orden, decide: !!alDecidir }, (x) => {
+    if (Array.isArray(x?.tomaron)) x.tomaron.slice(0, 20).forEach(([n, k]) => { if (orden.includes(n) && Number.isInteger(k) && k > 0 && k < 6) tomar(n, k, true); });
     tele.app = null; tele.dueno = null;
     const gana = orden.includes(x?.gana) ? x.gana : null;
     if (alDecidir && x?.decidio) {
