@@ -2,6 +2,14 @@
 <html lang="es">
 <head>
   <meta charset="UTF-8">
+  <script>
+    // Con mala señal puede faltar un archivo propio y nada funciona: se vuelve a cargar, máximo dos veces seguidas
+    (() => {
+      const veces = () => { try { return +sessionStorage.getItem("recargas") || 0; } catch { return 9; } };
+      addEventListener("error", (e) => { if (!(e.target.src || e.target.href || "").startsWith(location.origin) || window.recargando || veces() > 1) return; window.recargando = true; sessionStorage.setItem("recargas", veces() + 1); setTimeout(() => location.reload(), 700); }, true);
+      addEventListener("load", () => { if (!window.recargando) try { sessionStorage.removeItem("recargas"); } catch {} });
+    })();
+  </script>
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#a51d2d">
   <meta name="description" content="Severa Flor: cartas, ruleta y minijuegos para jugar en grupo desde el celular. Solo para mayores de 18.">
@@ -25,27 +33,29 @@
       <div id="portada">
         <h1 class="letrero">Severa Flor</h1>
         <div class="elenco ficha" id="elencoPortada"></div>
-        <button type="button" class="principal" id="btnGrupo"><span>Cada uno con su celular</span></button>
-        <h2 class="con-uno">Con un solo celular</h2>
-        <div class="carta-menu">
-          <button type="button" data-juego="ruleta"><b>La ruleta</b>Palabras contra el reloj</button>
-          <button type="button" data-juego="mazo"><b>Al mazo</b>Lee tres y usa una</button>
-          <button type="button" data-juego="tres"><b>Tres tapadas</b>Destapa una a ciegas</button>
-          <button type="button" data-juego="mano"><b>Mano secreta</b>Úsalas o mándalas</button>
-          <button type="button" data-juego="reyes"><b>Copa del rey</b>Ojo con el cuarto rey</button>
-          <button type="button" data-juego="camino"><b>El camino</b>Dado y sorpresas</button>
-          <button type="button" data-juego="bus"><b>El bus</b>Adivina para bajarte</button>
-          <button type="button" data-juego="torneo"><b>Torneo</b>Duelos en el celular</button>
-          <button type="button" data-juego="minis"><b>Minijuegos</b>Escoge el que quieras</button>
+        <button type="button" class="principal segundo" id="btnSeguir" hidden><span></span></button>
+        <div class="dos-caminos">
+          <button type="button" class="camino-grande c-grupo" id="btnGrupo"><i class="ficha" data-pone="tele"></i><span><b>Cada uno con su celular</b>Miran una pantalla y contestan en secreto</span></button>
+          <button type="button" class="camino-grande c-uno" id="btnUno"><i class="ficha" data-pone="telefono"></i><span><b>Con un solo celular</b>Se lo van pasando, con cartas y retos</span></button>
         </div>
         <div class="extras">
           <button type="button" class="plano" id="btnMias">Mis cartas</button>
           <button type="button" class="plano" data-hoja="hojaReglas">Ver las reglas</button>
         </div>
       </div>
+      <div id="unoMenu" hidden>
+        <button type="button" class="plano" id="btnAtrasUno">Atrás</button>
+        <h1>¿A qué juegan?</h1>
+        <div id="juegosUno"></div>
+      </div>
       <div id="entrada" hidden>
         <button type="button" class="plano" id="btnVolverPortada">Atrás</button>
-        <form id="formEntrada" novalidate>
+        <div id="queEs">
+          <h1>¿Qué va a ser este aparato?</h1>
+          <button type="button" class="camino-grande c-grupo" id="btnTele"><i class="ficha" data-pone="tele"></i><span><b>La pantalla de todos</b>Empiecen por aquí, en un televisor o computador. Si no tienen, sirve un celular en el centro de la mesa.</span></button>
+          <button type="button" class="camino-grande c-uno" id="btnControl"><i class="ficha" data-pone="telefono"></i><span><b>Mi control</b>La pantalla ya está abierta y me muestra un código.</span></button>
+        </div>
+        <form id="formEntrada" novalidate hidden>
           <h1>Entrar a la sala</h1>
           <label><b>Código</b><input id="codigo" type="text" maxlength="4" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="4 letras"></label>
           <label><b>Tu nombre <small id="vanLetras" aria-hidden="true">12</small></b><input id="miNombre" type="text" maxlength="12" autocomplete="off" spellcheck="false" placeholder="Como te dicen"></label>
@@ -53,11 +63,6 @@
           <button type="submit" class="principal" id="btnUnirse"><span>Entrar</span></button>
           <p class="nota">Al entrar confirmas que eres mayor de 18 años.</p>
         </form>
-        <div class="abrir-tele">
-          <h2>¿Todavía no hay sala?</h2>
-          <p>Ábrela en un televisor o computador que todos vean. Si no tienen, sirve un celular en el centro de la mesa, y quien lo pone también juega.</p>
-          <button type="button" id="btnTele">Usar este aparato como pantalla</button>
-        </div>
       </div>
       <form id="formInicio" hidden>
         <div class="armar-cab"><button type="button" class="plano" id="btnAtras">Atrás</button><h1 id="tituloArmar"></h1><p id="comoSeJuega"></p></div>
@@ -68,6 +73,7 @@
             <button id="btnAgregar" type="button">Agregar</button>
           </div>
           <ul id="jugadores" class="jugadores"></ul>
+          <p class="nota" id="notaVestir" hidden>Toca a cada personaje para cambiarlo.</p>
           <p class="nota" id="notaCuantos" hidden></p>
           <p class="nota" id="notaPicante">¿Alguien tiene pareja o no quiere cartas provocativas? Toca «Con picante» junto a su nombre y no le saldrán.</p>
         </fieldset>
@@ -261,6 +267,11 @@
     <div id="opcionesMando"></div>
   </dialog>
 
+  <dialog id="hojaVestuario" aria-labelledby="t12">
+    <div class="hoja-cab"><h2 id="t12"></h2><button type="button" class="cerrar">Listo</button></div>
+    <div id="vestuario"></div>
+  </dialog>
+
   <dialog id="hojaCerrar" aria-labelledby="t10">
     <div class="hoja-cab"><h2 id="t10">¿Cerrar la sala?</h2><button type="button" class="cerrar">No</button></div>
     <p>Todos salen y se borran los puntos de esta noche.</p>
@@ -326,11 +337,15 @@
         </section>
         <section>
           <h3>Varios celulares</h3>
-          <p>Toquen «Cada uno con su celular» y abran la sala en un televisor, un computador o un celular que todos vean. Ahí sale un código de 4 letras y un QR.</p>
-          <p>Cada persona entra desde su celular con el código y su nombre, y escoge su personaje. La primera en entrar manda: escoge los juegos, los pausa y los salta.</p>
+          <p>En un televisor, un computador o un celular que todos vean, toquen «Cada uno con su celular» y luego «La pantalla de todos». Ahí sale un código de 4 letras y un QR.</p>
+          <p>Cada persona lee el QR, o toca «Mi control» y escribe el código. Pone su nombre y arma su personaje. La primera en entrar manda: escoge los juegos, los pausa y los salta.</p>
           <p>La pantalla muestra el juego y el celular es el control. Hay juegos donde todos contestan al tiempo y otros por turnos, con las cartas.</p>
           <p>Si no hay televisor, en el celular que hace de pantalla toquen «Jugar también aquí».</p>
           <p>Si a alguien se le apaga el celular, vuelve a entrar con el mismo nombre y sigue con sus puntos. Quien llegue tarde entra en el siguiente juego.</p>
+        </section>
+        <section id="juegosPantalla">
+          <h3>Juegos de la pantalla</h3>
+          <p>Estos son para jugar con varios celulares. Todos contestan al tiempo.</p>
         </section>
         <section>
           <h3>¿Qué tan fuerte?</h3>
@@ -348,11 +363,24 @@
           <p>Solo participa quien diga que sí. Si alguien está muy tomado, no juega estas cartas.</p>
           <h4>El tono sube solo</h4>
           <p>En Caliente y Muy caliente, si nadie juega sin picante, casi todas las cartas son calientes. Empiezan suaves y suben a medida que avanza la partida.</p>
-          <p>Con varios celulares pasa igual cuando el tono es «Picante» o «Muy picante». Además salen cuatro juegos que solo se ven así.</p>
+          <p>Con varios celulares pasa igual cuando el tono es «Picante» o «Muy picante». Además se abre el grupo «Picantes», con juegos que solo salen así.</p>
           <p>En esos juegos primero se pregunta en secreto quién quiere. Nadie se entera de quién dijo que no. Nada de fotos ni videos.</p>
           <h4>Sin picante</h4>
           <p>A quien lo tenga marcado no le salen cartas de besos, prendas, sexo, ex ni confesiones, y los demás no lo pueden escoger para ellas.</p>
           <p>Se marca junto al nombre antes de empezar, o durante el juego en el botón de abajo.</p>
+        </section>
+        <section>
+          <h3>Solo picante</h3>
+          <p>En cada turno escoges: verdad, reto o carta. Todo es subido de tono; la barra de arriba muestra qué tan caliente va.</p>
+          <p>Si un reto te toca con otra persona, solo se hace si las dos quieren. Pueden cambiar de reto o de persona las veces que quieran.</p>
+          <p>Si cumples ganas 1 punto. Pasar es gratis: ni tomas ni pierdes puntos.</p>
+          <p>Con un solo celular, no se abre si alguien juega sin picante. Con varios, a quien se cambie a sin picante no le vuelve a tocar nada.</p>
+        </section>
+        <section>
+          <h3>Tu personaje</h3>
+          <p>Toca al personaje para abrir el vestuario. Escoge quién eres, de qué color, con qué cara, qué lleva en la cabeza y algo extra.</p>
+          <p>Se ve de una vez cómo queda. «Al azar» arma uno por ti y «Deshacer» devuelve el último cambio.</p>
+          <p>En tu celular se guarda para la próxima fiesta. Durante el juego lo cambias tocándolo arriba.</p>
         </section>
         <section>
           <h3>Contador de tragos</h3>
@@ -409,7 +437,7 @@
   </div>
 
   <div id="mando" hidden>
-    <header><div id="mandoYo"></div><button type="button" id="mandoTragos"></button><button type="button" id="mandoOpc">Opciones</button></header>
+    <header><button type="button" id="mandoYo"></button><button type="button" id="mandoTragos"></button><button type="button" id="mandoOpc">Opciones</button></header>
     <main id="mandoCuerpo"></main>
     <p class="mando-corte">Se cayó la conexión. Volviendo…</p>
     <p class="mando-tele">La pantalla se desconectó. Espérenla un momento.</p>
@@ -435,10 +463,15 @@
   <script src="munecos.js"></script>
   <script src="frases.js"></script>
   <script src="pantalla.js"></script>
+  <script src="vestuario.js"></script>
   <script src="juego.js"></script>
   <script src="libro.js"></script>
   <script src="fiesta.js"></script>
   <script src="picante.js"></script>
+  <script src="nuevos.js"></script>
+  <script src="fuego.js"></script>
+  <script src="menus.js"></script>
   <script src="mando.js"></script>
+  <script src="bolsillo.js"></script>
 </body>
 </html>

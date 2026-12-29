@@ -124,13 +124,13 @@ button:active:not(:disabled) { scale: var(--press-scale); transition-duration: v
 @keyframes t-pagina { from { opacity: 0; transform: translateX(var(--distance-medium)); } }
 
 /* Textos que aparecen uno tras otro (18-texts-reveal) */
-#portada > *, .carta-menu button, #final > *, #podio li, .t-revela {
+#portada > *, #final > *, #podio li, .t-revela {
   animation: t-revela var(--duration-very-slow) var(--ease-smooth-out) calc(var(--duration-stagger) * var(--i, 0)) backwards;
 }
-#portada > .carta-menu, #final > #podio { animation: none; }
+#final > #podio { animation: none; }
 @keyframes t-revela { from { opacity: 0; transform: translateY(var(--distance-medium)); filter: blur(var(--blur-medium)); } }
 #portada .elenco { --i: 2; } #portada > .principal { --i: 2; } #portada > .extras { --i: 9; animation: t-revela var(--duration-very-slow) var(--ease-smooth-out) 360ms backwards; }
-.carta-menu button:nth-child(-n + 2) { --i: 3; } .carta-menu button:nth-child(n + 3) { --i: 4; } .carta-menu button:nth-child(n + 5) { --i: 5; } .carta-menu button:nth-child(n + 7) { --i: 6; }
+
 #final .premio { --i: 2; } #podio li { --i: 3; } #podio li:nth-child(2) { --i: 5; } #podio li:nth-child(3) { --i: 7; } #podio li:nth-child(n + 4) { --i: 9; } #final .elenco { --i: 6; } #final > button { --i: 8; }
 /* El reto no baja ni sube: ahí se mide el alto para escoger el tamaño de la letra */
 .reto-letra { transform-origin: 0 60%; animation: t-letra var(--duration-very-slow) var(--ease-bounce) backwards; }

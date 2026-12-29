@@ -380,6 +380,15 @@ const LISTA_CARTAS = [
   ["si172 no187", "vaso", "Sirve al punto", ["Por turnos, dejen el dedo en el botón para llenar el vaso.", "Suéltenlo justo en la línea. Solo hay un intento."], { min: 2, app: "servir", pena: ["Quien quede más lejos", 2] }],
   ["si173 no188", "repetir", "Rueda de tragos", ["Gira la rueda y haz lo que salga.", "Pasen el celular hasta que todos hayan girado."], { app: "ruletica" }],
 
+  /* Los de la pantalla grande, pasando el celular. Con varios celulares los juegan todos al tiempo */
+  ["si197 no211", "voltear", "Mitad y mitad", ["Sale algo buenísimo y tú le pones el «pero».", "Los demás votan si lo aceptan, con el pulgar.", "Si el grupo queda partido en dos, toman los que son menos. Si no, tomas tú."], { min: 3, app: "dilema" }],
+  ["si198 no212", "calavera", "La copa envenenada", ["Alguien esconde el veneno en una de seis copas, sin que nadie vea.", "Los demás van escogiendo copas, por turnos.", "Si todos se salvan, toma quien lo escondió."], { min: 2, app: "veneno", pena: ["Quien dé con el veneno", 2] }],
+  ["si199 no213", "preguntas", "Palabras prestadas", ["Los demás te regalan palabras raras.", "Contesta una pregunta usando solo esas palabras.", "Si se ríen, toman los demás. Si no, tomas 2."], { min: 3, app: "prestado" }],
+  ["si200 no214", "nombre", "Reparto de papeles", ["Sale una situación con sus papeles.", "Para cada papel, todos señalan a quién le queda mejor."], { min: 3, app: "papel", pena: ["Quien haga el peor papel", 2] }],
+  ["si201 no215", "camiseta", "Diseño de moda", ["Dibuja algo para una camiseta, en secreto.", "Otra persona le escribe la frase sin ver el dibujo.", "Si el grupo se la pondría, manden 2 tragos cada uno."], { min: 3, app: "camiseta", pena: ["Si nadie se la pone", 1] }],
+  ["si202 no216", "mensaje", "Fuera de contexto", ["Contesta en serio una pregunta fácil.", "Otra persona le cambia la pregunta a tu respuesta.", "Léanlo en voz alta y el grupo dice quién quedó peor."], { min: 3, app: "contexto", pena: ["Quien quede peor", 2] }],
+  ["si203 no217", "camiseta", "Prenda o verdad", ["Reta a alguien que quiera: quien toque más rápido, gana.", "Quien pierda escoge: quitarse una prenda, decir una verdad o pasar.", "Quien gane manda 1 trago."], { min: 2, app: "prenda" }],
+
   /* Con baraja: salen si al empezar dijeron que tienen una */
   ["si132 si133 no147 no148", "naipes", "Fuck you", (n) => [`Armen boca abajo una pirámide de ${piramide(n).pisos} pisos. Repartan ${piramide(n).mano} cartas a cada uno.`, "Destapen desde abajo. ¿Tienes el mismo número? Dile «fuck you» a alguien: esa persona toma los tragos del piso.", "Si también lo tiene, dice «recontra fuck you» y se los manda a otro."], { min: 3, piramide: 1 }],
   ["si134 no149", "naipes", "Mayor o menor", ["Destapa una carta. Di si la siguiente será mayor o menor.", "Si aciertas tres seguidas, manda 3 tragos.", "Si fallas, tomas y le toca al de la izquierda. Den una vuelta."], { pena: ["Cada fallo", 1] }],

@@ -26,6 +26,7 @@ function entregar(quien, mazo, titulo, si, no) {
   $("deuda").hidden = true;
   $("carta").dataset.mazo = mazo;
   $("cartaQuien").textContent = titulo;
+  ponerCara("cartaQuien", quien.nombre, mazo === "si" ? "risa" : "triste");
   $("btnNo").hidden = !no;
   ver("carta", mazo === "si" ? "bien" : "mal");
   rotular("btnSiguiente", si);
@@ -37,6 +38,7 @@ function entregar(quien, mazo, titulo, si, no) {
 function pantallaEscoger(titulo, nota, contenido) {
   const nueva = !$("escoger").hidden && $("escTitulo").textContent !== titulo;
   $("escTitulo").textContent = titulo;
+  if (!tele && titulo.includes(jugador().nombre)) ponerCara("escTitulo", jugador().nombre);
   $("escNota").textContent = nota;
   $("escCartas").replaceChildren(...contenido);
   ver("escoger", "mesa");
@@ -185,7 +187,7 @@ function cerrarCarta(hecha) {
   // «Si no lo haces, 2 tragos»: si dicen que no la hizo, se anotan
   const [si, cuanto] = CARTAS[cartaActual.mazo + cartaActual.n]?.pena || [];
   if (!hecha && typeof cuanto === "number" && /^Si (no|te)\b/.test(si) && !NEGARSE_GRATIS.includes(cartaActual.tipo)) tomar(castigado.nombre, cuanto);
-  if (estado.juego === "tres") {
+  if (["tres", "fuego"].includes(estado.juego)) {
     if (hecha) castigado.puntos++;
     anotar(hecha ? `${castigado.nombre} cumplió su carta: +1` : `${castigado.nombre} no ganó punto`);
   }
@@ -237,6 +239,7 @@ function turnoDeReyes() {
   $("reyCarta").innerHTML = `<svg viewBox="-100 -100 200 200" aria-hidden="true">${SOL}</svg>`;
   $("reyNombre").textContent = $("reyRegla").textContent = "";
   ver("reyes", "mesa");
+  ponerCara("reyTitulo", j.nombre);
   encoger($("reyTitulo"), 22);
   rotular("btnRey", "Sacar carta");
   $("btnRey").onclick = destaparRey;

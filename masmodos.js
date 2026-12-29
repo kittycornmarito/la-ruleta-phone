@@ -68,9 +68,9 @@ function pintarCamino(nuevo) {
     return c;
   });
   const fichas = estado.jugadores.map((j, k) => {
-    const p = crear("b", j.nombre.slice(0, 2), j.nombre === turno ? "suyo" : ""), { color } = FAMILIAS[k % FAMILIAS.length];
-    p.style.background = color;
-    p.style.color = contraste(color);
+    const p = crear("b", null, j.nombre === turno ? "suyo" : ""), cara = caraDe(j.nombre, j.nombre === turno ? "risa" : "feliz");
+    p.append(cara || j.nombre.slice(0, 2));
+    if (cara) p.classList.add("con-cara"); else p.style.background = FAMILIAS[k % FAMILIAS.length].color;
     capa.append(p);
     return p;
   });
@@ -186,7 +186,7 @@ function turnoDeCamino() {
     if (t === "doble") return sigue("Tirar otra vez", tirar);
     if (t === "buena" || t === "mala") return sigue("Sacar carta", () => entregar(j, t === "buena" ? "si" : "no", j === TODOS() ? "Saquen carta" : `Carta para ${j.nombre}`, textoTurno()));
     if (t === "juego") return sigue("Ver el minijuego", () => {
-      const n = enRuedo().length, sirven = rango(139, 173).filter((k) => { const c = CARTAS[`si${k}`]; return c.app && c.app !== "calientes" && (c.min || 0) <= Math.max(1, n); });
+      const n = enRuedo().length, sirven = [...rango(139, 173), ...rango(197, 202)].filter((k) => { const c = CARTAS[`si${k}`]; return c.app && c.app !== "calientes" && (c.min || 0) <= Math.max(1, n); });
       // Si todos juegan picante, la mitad de las veces sale uno de los subidos de tono
       const pica = TOPES[estado.modo] && condiciones().picantes === undefined && Math.random() < 0.5;
       pedida = pica ? azar(JUEGOS_CALIENTES.filter((c) => GRADO[c.tipo] <= TOPES[estado.modo][1])) : { mazo: "si", tipo: "celular", n: azar(sirven) };

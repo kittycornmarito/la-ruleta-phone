@@ -5,6 +5,13 @@ const HUECO = 40; // espacio entre columnas
 function abrirLibro() {
   if (!$("indice").children.length) {
     $("formas").append(...Object.values(JUEGOS).flatMap(({ nombre, como }) => { const d = crear("div"); d.append(crear("dt", nombre), crear("dd", como)); return d; }));
+    // Los de cartas ya están en «Los juegos»
+    Object.entries(GRUPOS).forEach(([clave, titulo]) => {
+      const suyos = Object.values(FIESTA).filter((g) => g.grupo === clave && !g.motor), dl = crear("dl");
+      if (!suyos.length) return;
+      dl.append(...suyos.map(({ nombre, que }) => { const d = crear("div"); d.append(crear("dt", nombre), crear("dd", que)); return d; }));
+      $("juegosPantalla").append(crear("h4", titulo), dl);
+    });
     $("indice").append(...capitulos().map((s) => {
       const li = crear("li"), b = crear("button");
       b.type = "button";
@@ -28,7 +35,8 @@ document.fonts?.addEventListener?.("loadingdone", () => medirLibro()); // al lle
 function medirLibro() {
   if (!$("hojaReglas").open) return;
   const h = $("hojas");
-  LIBRO.ancho = h.clientWidth;
+  const forma = getComputedStyle(h);
+  LIBRO.ancho = parseFloat(forma.width) - (forma.boxSizing === "border-box" ? parseFloat(forma.paddingLeft) + parseFloat(forma.paddingRight) : 0) || h.clientWidth; // con decimales: si no, cada página se corre un poco más
   h.style.columnWidth = `${LIBRO.ancho}px`;
   LIBRO.total = Math.max(1, Math.round((h.scrollWidth + HUECO) / (LIBRO.ancho + HUECO)));
   LIBRO.pagina = Math.min(LIBRO.pagina, LIBRO.total - 1);

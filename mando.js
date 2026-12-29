@@ -11,7 +11,7 @@ async function entrarMando(codigo, nombre) {
   const antes = leerMando(), este = mando = { codigo, nombre, id: antes?.codigo === codigo ? antes.id : idNuevo(), n: null, v: null, dentro: false };
   $("btnUnirse").disabled = true; rotular("btnUnirse", "Entrando…");
   errorEntrada("");
-  const entrar = () => este.red?.enviar({ t: "entrar", nombre: este.nombre, cartas: mias.slice(0, 60) });
+  const entrar = () => este.red?.enviar({ t: "entrar", nombre: este.nombre, pinta: miPinta(), cartas: mias.slice(0, 60) });
   const red = await abrirRed({
     codigo, id: este.id, pantalla: false,
     alRecibir: (m) => { if (mando === este) recibirMando(m); },
@@ -39,17 +39,18 @@ function salirMando(por) {
   $("mando").hidden = true;
   history.replaceState(null, "", location.pathname);
   $("btnUnirse").disabled = false; rotular("btnUnirse", "Entrar");
-  abrirEntrada(era?.codigo);
+  abrirEntrada(era?.codigo, true);
   errorEntrada(por || "");
 }
 const errorEntrada = (t) => { $("errorEntrada").textContent = t; $("errorEntrada").hidden = !t; if (t) sacudir($("errorEntrada")); };
-function abrirEntrada(codigo = "") {
-  $("portada").hidden = $("formInicio").hidden = true;
-  $("entrada").hidden = false;
+function abrirEntrada(codigo = "", control = !!codigo) {
+  mostrarInicio("entrada");
+  $("queEs").hidden = control;
+  $("formEntrada").hidden = !control;
+  if (!control) return;
   $("codigo").value = codigo || "";
   $("miNombre").value ||= leerMando()?.nombre || "";
   contarNombre();
-  scrollTo(0, 0);
   if (matchMedia("(pointer: fine)").matches) (codigo ? $("miNombre") : $("codigo")).focus();
 }
 const contarNombre = () => { $("vanLetras").textContent = 12 - $("miNombre").value.length; };
@@ -59,7 +60,7 @@ function recibirMando(m) {
   $("mando").classList.remove("sin-tele");
   if (m.t === "quien") return mando.entrar();
   if (m.t === "no") return salirMando({ nombre: "Escribe otro nombre, ese no sirve.", repetido: "Ya hay alguien con ese nombre. Ponle un apellido o un apodo.", lleno: `La sala está llena: caben ${10}.`, fuera: "Te sacaron de la sala. Puedes volver a entrar." }[m.por] || "No se pudo entrar.");
-  if (m.t === "ok") { if (mando.op?.k === m.k) { clearInterval(mando.op.insiste); mando.op = null; } return; }
+  if (m.t === "ok") { Object.entries(mando.ops || {}).forEach(([que, op]) => { if (op.k === m.k) { clearInterval(op.insiste); delete mando.ops[que]; } }); return; }
   if (m.t === "gente") return pintarSacar(m.lista);
   if (m.t !== "vista" || !m.v) return;
   if (!mando.dentro) {
@@ -97,14 +98,16 @@ function contestar(x) {
 const desbloquear = () => $("mandoCuerpo").classList.remove("enviando");
 // Lo que lleva escrito o dibujado, por si se acaba el tiempo
 function borrador(x) {
+  if (!mando) return; // con un solo celular no hay a quién mandárselo
   clearTimeout(mando.borra);
   const n = mando.n;
   mando.borra = setTimeout(() => { if (mando?.n === n) mando.red?.enviar({ t: "b", n, x: typeof x === "function" ? x() : x }); }, 700);
 }
 function ordenar(que, x) {
   const op = { k: idNuevo() }, manda = () => mando?.red?.enviar({ t: "op", k: op.k, que, x });
-  clearInterval(mando.op?.insiste);
-  mando.op = op;
+  mando.ops ||= {};
+  clearInterval(mando.ops[que]?.insiste); // de cada cosa vale la última orden
+  mando.ops[que] = op;
   manda();
   let van = 0;
   op.insiste = setInterval(() => (++van > 8 ? clearInterval(op.insiste) : manda()), 1200);
@@ -117,7 +120,7 @@ function pintarCabeza(color) {
   c.setProperty("--fondo", fondo); c.setProperty("--sombra", `color-mix(in srgb, ${fondo} 90%, #000)`); c.setProperty("--texto", oscuro ? TINTA : PAPEL);
   c.setProperty("--boton", oscuro ? TINTA : "#ffd23f"); c.setProperty("--enboton", oscuro ? PAPEL : TINTA); c.setProperty("--resalta", oscuro ? TINTA : "#ffd23f");
   document.querySelector('meta[name="theme-color"]').content = fondo;
-  $("mandoYo").style.setProperty("--suyo", MUNECOS[yo.muneco]?.[1] || "#ffd23f");
+  $("mandoYo").style.setProperty("--suyo", placa(yo.muneco));
   $("mandoYo").replaceChildren(muneco(yo.muneco, "feliz"), crear("b", yo.nombre), ...(yo.jefe ? [crear("small", "Tú mandas")] : []));
   $("mandoTragos").replaceChildren(dibujito("vaso"), crear("b", yo.tragos || 0));
   $("mandoTragos").setAttribute("aria-label", `Llevas ${plural(yo.tragos || 0, "trago")}. Tocar para corregir`);
@@ -134,6 +137,8 @@ const bEnviar = (texto, fn) => { const b = amarillo(texto, fn); b.classList.add(
 const pregunta = (t) => crear("h1", t, t.length > 60 ? "larga" : "");
 function dibujarVista(v, antes) {
   const caja = $("mandoCuerpo"), igual = antes?.k === v.k && ["sala", "menu"].includes(v.k), y = igual ? caja.scrollTop : 0;
+  // En la sala solo se cambia lo que cambió: nadie pierde lo que está haciendo porque entró otra persona
+  if (igual && v.k === "sala" && mando.sala?.caja.isConnected) { desbloquear(); return mando.sala.pon(v); }
   apagarMando();
   if (antes?.k === "app" && v.k !== "app" && $("hojaJuego").open) { mando.cerrando = true; $("hojaJuego").close(); }
   desbloquear();
@@ -171,39 +176,50 @@ const VISTAS = {
     if (mando.yo.jefe && mando.jugando) caja.append(seguir());
   },
   sala(caja, v, al) {
-    const grilla = crear("div", null, "escoger-muneco");
-    grilla.append(...Object.keys(MUNECOS).map((k) => {
-      const b = crear("button", null, k === v.muneco ? "sel" : "");
-      b.type = "button"; b.disabled = v.ocupados.includes(k);
-      b.style.setProperty("--suyo", MUNECOS[k][1]);
-      b.setAttribute("aria-label", MUNECOS[k][0]); b.setAttribute("aria-pressed", k === v.muneco);
-      b.append(muneco(k, k === v.muneco ? "risa" : "feliz"));
-      b.onclick = () => al({ muneco: k });
-      return b;
-    }));
-    const pico = crear("button", null, "casilla-mando");
-    pico.type = "button"; pico.setAttribute("role", "switch"); pico.setAttribute("aria-checked", v.tranqui);
+    const mandar = (x) => { guardarPinta(x); clearTimeout(mando.vistiendo); mando.vistiendo = setTimeout(() => { mando.vistiendo = null; ordenar("pinta", x); }, 220); };
+    const ropa = vestuario({ pinta: v.muneco, ocupadas: v.ocupados, alCambiar: mandar }), pico = crear("button", null, "casilla-mando"), nota = crear("p", null, "nota-mando"), pie = crear("div", null, "pie-mando");
+    if (miPinta() !== v.muneco) guardarPinta(v.muneco);
+    pico.type = "button"; pico.setAttribute("role", "switch");
     pico.append(crear("i"), crear("span", "Jugar sin picante"));
-    pico.onclick = () => al({ tranqui: !v.tranqui });
-    caja.append(crear("h1", "Escoge quién eres"), grilla, pico, crear("p", v.tranqui ? "No te van a salir cartas ni preguntas provocativas." : "Puedes negarte a lo que sea, cuando sea, sin castigo.", "nota-mando"));
-    if (v.manda) {
-      const b = bEnviar(v.van > 1 ? "Ya estamos todos" : "Falta más gente", () => al({ que: "empezar" }));
-      b.disabled = v.van < 2;
-      caja.append(b);
-    } else caja.append(crear("p", `Cuando estén todos, ${v.jefe} empieza.`, "nota-mando"));
+    const empezar = bEnviar("", () => al({ que: "empezar" })), espera_ = crear("p", null, "nota-mando");
+    pie.append(empezar, espera_);
+    caja.append(crear("h1", "Arma tu personaje"), ropa.el, pico, nota, pie);
+    const pon = (w) => {
+      ropa.ocupar(w.ocupados);
+      if (!mando.vistiendo && !mando.ops?.pinta) ropa.poner(w.muneco);
+      pico.setAttribute("aria-checked", w.tranqui);
+      pico.onclick = () => al({ tranqui: !w.tranqui });
+      nota.textContent = w.tranqui ? "No te van a salir cartas ni preguntas provocativas." : "Puedes negarte a lo que sea, cuando sea, sin castigo.";
+      empezar.hidden = !w.manda; empezar.disabled = w.van < 2;
+      empezar.firstElementChild.textContent = w.van > 1 ? `Empezar con ${w.van}` : "Falta más gente";
+      espera_.hidden = w.manda;
+      espera_.textContent = `Van ${w.van}. Cuando estén todos, ${w.jefe} empieza.`;
+    };
+    mando.sala = { caja, pon };
+    pon(v);
   },
   menu(caja, v, al) {
-    const lista_ = (motor, picante = false) => { const c = crear("div", null, "juegos-mando"); c.append(...v.juegos.filter((g) => g.motor === motor && !!g.picante === picante).map((g) => {
-      const sel = g.id === v.sel, d = crear("div", null, `juego-mando${sel ? " sel" : ""}${g.falta ? " no-da" : ""}`), b = crear("button"), f = FIESTA[g.id];
+    const grupos = crear("div", null, "grupos-mando"), carteles = crear("div", null, "juegos-mando"), tranca = v.grupo === "picante" && !v.pica;
+    grupos.setAttribute("role", "group"); grupos.setAttribute("aria-label", "Tipos de juego");
+    grupos.append(...Object.entries(GRUPOS).map(([k, t]) => { const b = boton(t, `g-${k}`, () => (k === "picante" && !v.pica ? prender() : al({ grupo: k }))); b.setAttribute("aria-pressed", k === v.grupo); return b; }));
+    // Los picantes piden permiso: se explica qué cambia y se prende con un toque
+    const prender = () => {
+      const aviso_ = crear("div", null, "juego-mando prender");
+      aviso_.append(crear("h2", "Juegos picantes"), crear("p", v.tranquis ? "Alguien pidió jugar sin picante, así que hoy no salen." : "Las preguntas y los retos se vuelven subidos de tono. Cualquiera puede decir que no, siempre, sin tomar."));
+      if (!v.tranquis) aviso_.append(bEnviar("Prender picante", () => al({ fuerza: "picante" })));
+      grupos.nextElementSibling?.matches(".prender") ? repetir(grupos.nextElementSibling, "t-asoma") : grupos.after(aviso_);
+    };
+    carteles.append(...Object.entries(FIESTA).filter(([, f]) => f.grupo === v.grupo && !tranca).map(([id, f]) => {
+      const sel = id === v.sel, falta = v.van < f.min, d = crear("div", null, `juego-mando${sel ? " sel" : ""}${falta ? " no-da" : ""}`), b = crear("button");
       b.type = "button"; b.setAttribute("aria-expanded", sel);
       d.style.setProperty("--c", f.color); d.style.setProperty("--l", contraste(f.color));
-      b.append(dibujito(f.dibujo), crear("b", g.nombre));
-      if (g.falta) b.append(crear("small", `Desde ${g.falta}`));
-      b.onclick = () => al({ que: "ver", id: g.id });
+      b.append(dibujito(f.dibujo), crear("b", f.nombre));
+      if (falta) b.append(crear("small", `Desde ${f.min}`));
+      b.onclick = () => al({ que: "ver", id });
       d.append(b);
-      if (sel) { d.append(crear("p", g.que)); if (!g.falta) d.append(bEnviar("Jugar", () => al({ que: "jugar", id: g.id }))); else d.append(crear("p", `Necesita ${g.falta} personas o más.`)); }
+      if (sel) d.append(crear("p", f.que), falta ? crear("p", `Necesita ${f.min} personas o más. Son ${v.van}.`) : bEnviar("Jugar", () => al({ que: "jugar", id })));
       return d;
-    })); return c; };
+    }));
     const opciones = (titulo, clave, de, val) => {
       const f = crear("fieldset", null, "fichas-mando");
       f.append(crear("legend", titulo), ...Object.entries(de).map(([k, [t]]) => { const b = crear("button", t, k === val ? "sel" : ""); b.type = "button"; b.setAttribute("aria-pressed", k === val); b.onclick = () => al({ [clave]: k }); return b; }));
@@ -213,11 +229,9 @@ const VISTAS = {
     voz.type = "button"; voz.setAttribute("role", "switch"); voz.setAttribute("aria-checked", v.voz);
     voz.append(crear("i"), crear("span", "Que la pantalla lea en voz alta"));
     voz.onclick = () => al({ voz: !v.voz });
-    caja.append(crear("h1", "Escoge el juego"), ...(v.juegos.some((g) => g.picante) ? [crear("h2", "Subidos de tono"), lista_(false, true), crear("h2", "Todos al tiempo")] : []), lista_(false));
-    const azar_ = crear("button", "Que escoja la suerte", "ancho-mando");
-    azar_.type = "button"; azar_.onclick = () => al({ que: "azar" });
-    caja.append(azar_, crear("h2", "Por turnos, con cartas"), lista_(true), crear("h2", "Ajustes"), opciones("Tono", "fuerza", FUERZAS, v.fuerza));
-    if (!v.tranquis && !["picante", "muy"].includes(v.fuerza)) caja.append(crear("p", "Con «Picante» o «Muy picante» salen cuatro juegos más, y todo sube de tono con la noche.", "nota-mando"));
+    const azar_ = boton("Que escoja la suerte", "ancho-mando", () => al({ que: "azar" }));
+    azar_.prepend(dibujito("dado"));
+    caja.append(crear("h1", "¿A qué jugamos?"), grupos, carteles, azar_, crear("h2", "Ajustes"), opciones("Tono", "fuerza", FUERZAS, v.fuerza));
     if (v.tranquis && ["picante", "muy"].includes(v.fuerza)) caja.append(crear("p", "Hay alguien jugando sin picante: no salen los juegos subidos de tono ni preguntas provocativas.", "nota-mando"));
     caja.append(opciones("Tiempo para contestar", "tiempo", TIEMPO, v.tiempo), voz, enlace("Volver a la sala, para que entre más gente", () => al({ que: "sala" })));
   },
@@ -236,12 +250,12 @@ const VISTAS = {
     if (v.nota) caja.append(crear("p", v.nota, "nota-mando"));
   },
   elige(caja, v, al) {
-    const grupo = crear("div", null, `opciones-mando${v.ops[0]?.m ? " gente-mando" : ""}${v.colores ? " colores" : ""}${v.ops.length === 2 && v.ops[0].c ? " dos" : ""}`), desde = performance.now(), cuantas = v.cuantas || 1, van = [];
+    const grupo = crear("div", null, `opciones-mando${v.ops[0]?.m ? " gente-mando" : ""}${v.ops[0]?.d ? " con-dibujos" : ""}${v.colores ? " colores" : ""}${v.ops.length === 2 && v.ops[0].c ? " dos" : ""}`), desde = performance.now(), cuantas = v.cuantas || 1, van = [];
     grupo.append(...v.ops.map((o) => {
       const b = crear("button", null, o.c || "");
       b.type = "button";
-      if (o.m) { b.style.setProperty("--suyo", MUNECOS[o.m][1]); b.append(muneco(o.m)); }
-      b.append(crear("span", o.t));
+      if (o.m) { b.style.setProperty("--suyo", placa(o.m)); b.append(muneco(o.m)); }
+      if (o.d) { b.append(cuadro(o.d)); b.setAttribute("aria-label", o.t); } else b.append(crear("span", o.t));
       b.onclick = () => {
         if (cuantas > 1) {
           const k = van.indexOf(o.i);
@@ -263,6 +277,24 @@ const VISTAS = {
     listo.disabled = true;
     if (cuantas > 1) caja.append(listo);
   },
+  // Armar una frase tocando palabras. Las primeras «propias» son de los demás; el resto, para unirlas
+  arma(caja, v, al) {
+    const frase_ = crear("div", null, "frase-armada"), grupos = [crear("div", null, "palabras"), crear("div", null, "palabras chicas")], van = [];
+    const fichas = v.palabras.map((t, i) => { const b = crear("button", t); b.type = "button"; b.onclick = () => { if (van.length >= v.max) return sacudir(frase_); van.push(i); pitar(520 + van.length * 20, 0.05); pintar(); }; grupos[i < v.propias ? 0 : 1].append(b); return b; });
+    const enviar = bEnviar("Enviar", () => van.length && al([...van])), borra = crear("button", "Borrar la última", "ancho-mando");
+    borra.type = "button"; borra.onclick = () => { van.pop(); pintar(); };
+    frase_.setAttribute("aria-live", "polite");
+    const pintar = () => {
+      frase_.replaceChildren(...(van.length ? van.map((i, k) => { const b = crear("button", v.palabras[i]); b.type = "button"; b.setAttribute("aria-label", `Quitar ${v.palabras[i]}`); b.onclick = () => { van.splice(k, 1); pintar(); }; return b; }) : [crear("span", "Toca las palabras para armar tu respuesta")]));
+      fichas.forEach((b, i) => { b.disabled = i < v.propias && van.includes(i); });
+      enviar.disabled = borra.disabled = !van.length;
+      borrador([...van]);
+    };
+    const pie = crear("div", null, "pie-mando arma-pie");
+    pie.append(borra, enviar);
+    caja.append(pregunta(v.pregunta), frase_, ...grupos, pie);
+    pintar();
+  },
   cuantos(caja, v, al) {
     const g = crear("div", null, "numeros-mando");
     g.append(...rango(0, v.max).map((n) => { const b = crear("button", n); b.type = "button"; b.onclick = () => { b.classList.add("sel"); al(n); }; return b; }));
@@ -272,6 +304,7 @@ const VISTAS = {
   serie(caja, v, al) {
     const dadas = [], una = (i) => {
       const dentro = crear("div", null, `vm vm-${v.partes[i].k}`), parte = { ...v.partes[i], alEscribir: (t) => borrador([...dadas, t]) };
+      if (v.unico) parte.ops = parte.ops.filter((o) => !dadas.includes(o.i)); // cada opción se usa una sola vez
       caja.replaceChildren(...(caja.querySelector(".plazo") ? [caja.querySelector(".plazo")] : []), dentro);
       VISTAS[parte.k](dentro, parte, (x) => { dadas.push(x); if (i + 1 < v.partes.length) { borrador([...dadas]); vibrar(20); una(i + 1); } else al(dadas); });
       $("mandoCuerpo").scrollTop = 0;
@@ -302,7 +335,7 @@ const VISTAS = {
     deshace.type = "button"; deshace.onclick = () => { trazos.pop(); pintar(); borrador(datos); };
     barra.append(deshace);
     pintar();
-    caja.append(crear("p", "Dibuja, sin letras ni números", "nota-mando"), pregunta(v.pregunta), lienzo, barra, bEnviar("Ya terminé", () => (trazos.length ? al(datos()) : sacudir(lienzo))));
+    caja.append(crear("p", v.libre ? "Dibuja lo que quieras" : "Dibuja, sin letras ni números", "nota-mando"), pregunta(v.pregunta), lienzo, barra, bEnviar("Ya terminé", () => (trazos.length ? al(datos()) : sacudir(lienzo))));
   },
   reto(caja, v, al) { RETOS_MANDO[v.id](caja, v, (n) => { caja.classList.add("hecho"); al(n); }); },
   botones(caja, v, al) {
@@ -406,11 +439,16 @@ function abrirOpciones() {
   $("t9").textContent = "Opciones";
   if (jefe && mando.jugando) filas.push(fila("Seguir sin esperar más", cierra(() => ordenar("saltar"))), fila(mando.pausa ? "Seguir jugando" : "Pausar", cierra(() => ordenar("pausa"))), fila("Terminar este juego", cierra(() => ordenar("terminar"))));
   if (jefe) filas.push(fila("Sacar a alguien", () => ordenar("gente")));
+  if (mando.v?.k !== "sala") filas.push(fila("Cambiar mi personaje", cierra(cambiarPersonaje)));
   filas.push(fila(tranqui ? "Volver a jugar con picante" : "Seguir sin picante", cierra(() => ordenar("tranqui", !tranqui))));
   const s = fila(estado.sonido ? "Quitar el sonido de este celular" : "Poner el sonido de este celular", () => { estado.sonido = !estado.sonido; abrirOpciones(); });
   if (!AQUI) filas.push(s, fila("Salir de la sala", () => { try { localStorage.removeItem(GUARDA_MANDO); } catch {} salirMando(); }, "malo"));
   caja.replaceChildren(crear("p", `${mando.nombre}, en la sala ${mando.codigo}${tranqui ? ", sin picante" : ""}.`), ...filas);
   if (!$("hojaMando").open) $("hojaMando").showModal();
+}
+function cambiarPersonaje() {
+  let t;
+  abrirVestuario({ pinta: mando.yo.muneco, alCambiar: (x) => { guardarPinta(x); clearTimeout(t); t = setTimeout(() => mando && ordenar("pinta", x), 220); } });
 }
 function pintarSacar(gente) {
   const otros = gente.filter((n) => n !== mando.nombre);
@@ -422,7 +460,8 @@ function iniciarSala() {
   const conPuntos = (n) => n.toUpperCase().replace(/[^A-Z]/g, "").slice(0, 4);
   $("btnGrupo").onclick = () => abrirEntrada();
   $("btnTele").onclick = () => abrirTele();
-  $("btnVolverPortada").onclick = () => { $("entrada").hidden = true; $("portada").hidden = false; history.replaceState(null, "", location.pathname); };
+  $("btnControl").onclick = () => abrirEntrada("", true);
+  $("btnVolverPortada").onclick = () => { if (!$("formEntrada").hidden && !location.hash) return abrirEntrada(); portada(); history.replaceState(null, "", location.pathname); };
   $("codigo").oninput = () => { $("codigo").value = conPuntos($("codigo").value); if ($("codigo").value.length === 4) $("miNombre").focus(); };
   $("miNombre").oninput = contarNombre;
   $("formEntrada").onsubmit = (e) => {
@@ -435,6 +474,7 @@ function iniciarSala() {
   };
   $("mandoOpc").onclick = abrirOpciones;
   $("mandoTragos").onclick = abrirMisTragos;
+  $("mandoYo").onclick = () => { if (mando?.v?.k !== "sala") cambiarPersonaje(); };
   $("btnMusica").onclick = () => { const si = !(estado.sonido && tele.musica); estado.sonido = true; tele.musica = si; if (!si) window.speechSynthesis?.cancel(); pitar(660, 0.1); $("btnMusica").textContent = si ? "Quitar la música" : "Poner música"; guardarTele(); };
   $("btnPantalla").onclick = () => (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen?.())?.catch?.(() => {});
   $("btnPantalla").hidden = !document.documentElement.requestFullscreen;

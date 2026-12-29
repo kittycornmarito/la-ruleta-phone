@@ -1,6 +1,6 @@
 /* La pantalla grande y el control. En la pantalla todo se mide en em: el tamaño base sale del televisor */
 .muneco { display: block; } .muneco svg { display: block; width: 100%; height: auto; overflow: visible; }
-.con-uno { margin: 16px 0 0; font-size: 1.35rem; opacity: .95; }
+
 #entrada .plano { align-self: flex-start; }
 #entrada form { display: flex; flex-direction: column; gap: 14px; margin-top: 4px; }
 #entrada h1 { font-size: 2.9rem; color: var(--amarillo); }
@@ -10,9 +10,9 @@
 #entrada #codigo { text-transform: uppercase; letter-spacing: .22em; } #entrada #codigo::placeholder { letter-spacing: .03em; text-transform: none; }
 #entrada input::placeholder { color: #75565a; opacity: 1; }
 #entrada .principal { margin-top: 4px; } #entrada .nota { text-align: center; }
-.abrir-tele { margin-top: 28px; padding-top: 20px; border-top: 2px dotted rgb(255 243 220 / .4); }
-.abrir-tele h2 { font-size: 1.6rem; } .abrir-tele p { margin: 6px 0 12px; }
-.abrir-tele button { width: 100%; min-height: 54px; border: 2px solid var(--amarillo); border-radius: 6px; color: var(--amarillo); }
+
+
+
 .error-mando { padding: 10px 14px; border-radius: 6px; background: var(--papel); color: #a51d2d; font-weight: 700; }
 
 /* ---------- La pantalla grande ---------- */
@@ -59,16 +59,16 @@
 #avisoSala { font-size: 1.5em; font-weight: 700; } #tele[data-en="sala"] #teleGente { display: none; }
 
 /* Menú */
-.e-menu { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.75fr); grid-template-rows: auto minmax(0, 3fr) auto minmax(0, 1.5fr); gap: .35em 2em; align-items: stretch; justify-content: stretch; }
-.e-menu > h3 { grid-column: 2; text-align: left; font-size: 1.5em; margin-top: .1em; }
-.detalle { grid-row: 1 / 5; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .8em; padding: 1.2em 1.6em; border-radius: 1em; min-height: 0; background: var(--c); color: var(--l); animation: esc-entra .35s cubic-bezier(.22, 1, .36, 1); }
-.detalle .ficha { width: 8.6em; } .detalle h2 { font-size: 3.1em; } .detalle p { font-size: 1.4em; margin: .5em 0; text-wrap: balance; } .detalle small { font-size: 1.1em; font-weight: 700; }
-.afiches { grid-column: 2; display: grid; grid-template-columns: repeat(5, 1fr); grid-auto-rows: minmax(0, 1fr); gap: .6em; min-height: 0; }
-.afiches.chicos { grid-template-columns: repeat(8, 1fr); }
-.afiche { position: relative; min-height: 0; padding: .4em; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .25em; border-radius: .6em; background: var(--c); color: var(--l); overflow: hidden; }
-.afiche .ficha { width: 4.6em; min-height: 0; flex: 0 1 auto; } .afiche .ficha svg { max-height: 100%; } .afiche b { font-size: 1.35em; }
-.chicos .ficha { width: 2.6em; } .chicos b { font-size: 1.02em; } .chicos .afiche { padding: .25em; }
-.afiche.sel { outline: .28em solid var(--papel); outline-offset: .1em; } .afiche.no-da { opacity: .42; } .afiche small { font-size: .8em; font-weight: 700; } .afiche.suerte { background: none; border: .16em dashed var(--papel); color: var(--papel); }
+
+
+
+
+
+
+
+
+
+
 
 /* Presentación y espera */
 .e-presenta .ficha { width: 11em; animation: sello .55s cubic-bezier(.34, 1.36, .64, 1) backwards; } .e-presenta h1 { font-size: 6.4em; color: var(--resalta); }
@@ -192,7 +192,7 @@
   #teleBarra { flex-wrap: wrap; justify-content: center; gap: .4em 1em; } #teleBarra nav { margin: 0; flex-wrap: wrap; justify-content: center; } .tele-marca { display: none; }
   .sala-arriba { flex-direction: column; gap: 1.2em; margin: 0; translate: none; } .entrada { text-align: center; } .marca { font-size: 4.4em !important; } .letras { justify-content: center; } .letras b { font-size: 4.6em; } .como-entrar { margin-inline: auto; } .qr { width: 15em; }
   #tarima { flex-wrap: wrap; align-content: flex-end; } #tarima .persona { flex-basis: 18%; } #tarima .muneco { width: 5em; }
-  .e-menu { grid-template-columns: 1fr; grid-template-rows: auto auto minmax(0, 3fr) auto minmax(0, 2fr); } .e-menu > h3, .afiches { grid-column: 1; } .detalle { grid-row: auto; flex-direction: row; text-align: left; padding: .8em 1.2em; } .detalle .ficha { width: 6em; flex: none; } .detalle h2 { font-size: 2.4em; } .detalle p { font-size: 1.2em; margin: .2em 0; } .afiches { grid-template-columns: repeat(3, 1fr); } .afiches.chicos { grid-template-columns: repeat(4, 1fr); } .afiche.suerte { grid-column: 1 / -1; flex-direction: row; } .afiche.suerte .ficha { width: 2.4em; }
+
   .lados { grid-template-columns: 1fr; flex-basis: 34em !important; } .lados > i { justify-self: center; } .opciones-tele, .e-muro { --cols: 2 !important; } .opciones-tele { max-height: 44em; } .con-arte { display: flex; } .con-arte .hoja-dibujo { width: 18em; height: 18em; }
   .barras .persona { grid-template-columns: 3em 8em 1fr 3.4em; } #teleGente { flex-wrap: wrap; min-height: 0; } #teleGente li { flex: 0 1 18.6%; grid-template-columns: 1fr; justify-items: center; grid-template-rows: auto; } #teleGente .muneco { grid-row: auto; width: 2.4em; } #teleGente li b { grid-row: auto !important; max-width: 100%; }
   #teleReloj { bottom: auto; top: 4.6em; right: 1em; width: 4.6em; height: 4.6em; } .brindis b { white-space: normal; font-size: 1.7em; max-height: 2.4em; } .pasos-tele { font-size: 1.5em; } .podio { gap: .5em; } .podio .persona { padding-inline: .4em; }
@@ -210,7 +210,7 @@
 .vm .enviar { margin-top: 4px; flex: none; } .vm .plano { align-self: center; }
 .vm-mira, .vm-toma, .vm-app { align-items: center; justify-content: center; text-align: center; } :is(.vm-mira, .vm-toma, .vm-app) > .muneco { width: min(46vw, 26vh, 190px); } :is(.vm-mira, .vm-toma) p { font-size: 1.2rem; text-wrap: balance; }
 .vm-toma h1 { font-size: 3.6rem; color: var(--resalta); } .vm-toma .vasos { display: flex; gap: 10px; } .vm-toma .vasos .ficha { width: 66px; animation: sello .4s cubic-bezier(.34, 1.36, .64, 1) backwards; } .vm-toma .vasos .ficha + .ficha { animation-delay: .15s; } .vm-toma small { font-size: .95rem; }
-.escoger-muneco { display: grid; grid-template-columns: repeat(4, 1fr); gap: 9px; } .escoger-muneco button { min-height: 0; padding: 8px 6px 6px; border-radius: 10px; background: rgb(0 0 0 / .16); transition: transform .15s, background-color .15s; } .escoger-muneco .sel { background: var(--suyo); outline: 3px solid var(--papel); } .escoger-muneco button:disabled { opacity: .28; } .escoger-muneco .muneco { width: 100%; max-width: 74px; margin: auto; }
+
 .casilla-mando { display: flex; align-items: center; gap: 12px; text-align: left; min-height: 52px; font-size: 1.1rem; } .casilla-mando i { flex: none; width: 52px; height: 30px; border-radius: 15px; background: rgb(0 0 0 / .3); position: relative; transition: background-color .2s; } .casilla-mando i::after { content: ""; position: absolute; top: 4px; left: 4px; width: 22px; height: 22px; border-radius: 50%; background: var(--papel); transition: transform .2s cubic-bezier(.34, 1.36, .64, 1); } .casilla-mando[aria-checked="true"] i { background: #1f8f4e; } .casilla-mando[aria-checked="true"] i::after { transform: translateX(22px); }
 .juegos-mando { display: grid; gap: 8px; } .juego-mando { border-radius: 10px; background: var(--c); color: var(--l); overflow: hidden; } .juego-mando > button:first-child { width: 100%; display: flex; align-items: center; gap: 12px; padding: 6px 14px; min-height: 58px; text-align: left; } .juego-mando .ficha { width: 42px; flex: none; } .juego-mando b { flex: 1; font: 900 1.5rem/1.05 var(--rotulo); letter-spacing: .02em; } .juego-mando p { padding: 0 16px 10px; } .juego-mando .enviar { width: calc(100% - 28px); margin: 0 14px 14px; --boton: #2a0d12; --enboton: #fff3dc; } .juego-mando.sel { outline: 3px solid var(--papel); } .no-da > button { opacity: .6; }
 .ancho-mando { width: 100%; min-height: 54px; border: 2px solid; border-radius: 8px; padding: 8px 14px; } dialog .ancho-mando { margin-top: 10px; } .malo { color: #a51d2d; }
@@ -226,17 +226,100 @@
 .plazo { flex: none; height: 8px; border-radius: 4px; background: rgb(0 0 0 / .22); overflow: hidden; } .plazo i { display: block; height: 100%; background: var(--resalta); transform-origin: left; transition: transform .25s linear; } .plazo.poco i { background: #e0402f; }
 .mando-corte, .mando-tele, .mando-pausa { bottom: 24px; max-width: 90%; text-align: center; } #mando.sin-red .mando-corte, #mando.sin-tele .mando-tele { display: block; } #mando.en-pausa:not(.sin-red, .sin-tele) .mando-pausa { display: block; font-size: 1.4rem; }
 #mando.en-pausa .vm { opacity: .5; pointer-events: none; }
-@media (max-height: 600px) { .vm { padding-top: 12px; gap: 10px; } .vm h1 { font-size: 1.8rem; } .vm h1.larga { font-size: 1.4rem; } .opciones-mando button { min-height: 54px; } .gente-mando .muneco { width: 42px; } .escoger-muneco button { min-height: 0; height: 74px; } .doce button { min-height: 56px; } .golpe { min-height: 220px; } }
+@media (max-height: 600px) { .vm { padding-top: 12px; gap: 10px; } .vm h1 { font-size: 1.8rem; } .vm h1.larga { font-size: 1.4rem; } .opciones-mando button { min-height: 54px; } .gente-mando .muneco { width: 42px; } .doce button { min-height: 56px; } .golpe { min-height: 220px; } }
 @media (prefers-reduced-motion: reduce) { #tele *, #mando * { animation-duration: .01ms !important; animation-delay: 0s !important; transition-duration: .01ms !important; } }
 
 /* Tragos y subidos de tono */
 #mandoTragos { margin-left: auto; min-height: 44px; min-width: 52px; padding: 0 8px; display: flex; align-items: center; gap: 4px; } #mandoTragos .ficha { width: 22px; } #mandoTragos b { font: 900 1.3rem/1 var(--rotulo); }
 .mis-tragos { display: flex; align-items: center; justify-content: center; gap: 26px; margin: 14px 0; } .mis-tragos button { width: 64px; height: 64px; } .mis-tragos b { font-size: 3rem; }
 #teleGente li { position: relative; } .lleva-tragos { position: absolute; top: -.5em; right: -.35em; display: flex; align-items: center; gap: .1em; padding: .1em .4em .15em .25em; border-radius: .4em; background: #ffd23f; color: #2a0d12; font: 900 1.05em/1 var(--rotulo); } .lleva-tragos .ficha { width: 1.1em; }
-.e-menu.con-tono { grid-template-rows: auto minmax(0, 1.35fr) auto minmax(0, 2.7fr) auto minmax(0, 1.35fr); } .con-tono .detalle { grid-row: 1 / 7; } .afiches.de-tono { grid-template-columns: repeat(4, 1fr); } .de-tono .ficha { width: 3.4em; } .de-tono b { font-size: 1.2em; }
-@media (orientation: portrait) { .e-menu.con-tono { grid-template-rows: auto auto minmax(0, 1.4fr) auto minmax(0, 3fr) auto minmax(0, 2fr); } .con-tono .detalle { grid-row: auto; } .afiches.de-tono { grid-template-columns: repeat(2, 1fr); } }
-@media (orientation: landscape) { .con-tono .afiches:not(.chicos) .afiche { flex-direction: row; gap: .5em; padding: .3em .7em; } .con-tono .afiches:not(.chicos) .ficha { width: 2.5em; flex: none; } .con-tono .afiches:not(.chicos) b { text-align: left; font-size: 1.2em; min-width: 0; } .con-tono .afiches:not(.chicos, .de-tono) .afiche { gap: .25em; padding: .3em .4em; } .con-tono .afiches:not(.chicos, .de-tono) .ficha { width: 1.7em; } .con-tono .afiches:not(.chicos, .de-tono) b { font-size: 1.05em; } }
+
 .gente-mando button:not(:has(.muneco)) { background: #f2d9b4; justify-content: center; }
 #teleGente small { white-space: nowrap; }
-@media (orientation: landscape) { .con-tono .afiches:not(.chicos) .no-da { flex-direction: column; gap: .1em; } .con-tono .afiches:not(.chicos) .no-da .ficha { display: none; } .con-tono .afiches:not(.chicos) .no-da b { text-align: center; } }
-@media (orientation: portrait) { .con-tono .afiches:not(.chicos) .afiche { flex-direction: row; gap: .5em; } .con-tono .afiches:not(.chicos) .ficha { width: 2em; flex: none; } .con-tono .afiches:not(.chicos) .no-da .ficha { display: none; } }
+
+/* ---------- El vestuario: arma tu personaje ---------- */
+.vestuario { display: flex; flex-direction: column; gap: 10px; min-height: 0; }
+.vest-tarima { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 12px; padding: 10px 12px; border-radius: 12px; background: rgb(0 0 0 / .16); }
+.vest-quien { display: flex; flex-direction: column; align-items: center; gap: 4px; min-width: 0; } .vest-quien .muneco { width: min(150px, 24vh); }
+.vest-quien b { font: 900 1.3rem/1 var(--rotulo); padding: 4px 10px 6px; border-radius: 5px; background: var(--suyo); color: #2a0d12; max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
+.vest-salta { animation: vest-salta .45s cubic-bezier(.34, 1.36, .64, 1); } @keyframes vest-salta { 0% { transform: scale(.9, 1.06); } 45% { transform: translateY(-9%) scale(1.05, .97); } 100% { transform: none; } }
+.vest-lado { display: grid; gap: 8px; }
+.vest-boton { min-height: 46px; padding: 0 14px; border-radius: 8px; border: 2px solid; display: flex; align-items: center; justify-content: center; gap: 8px; transition: opacity .15s; } .vest-boton .ficha { width: 26px; } .vest-boton:disabled { opacity: .4; }
+.vest-pestanas { display: grid; grid-template-columns: repeat(5, auto); gap: 4px; }
+.vest-pestanas button { min-height: 46px; padding: 0 2px; border-radius: 8px 8px 0 0; border-bottom: 4px solid rgb(0 0 0 / .16); font: 900 1.12rem/1 var(--rotulo); letter-spacing: .02em; }
+.vest-pestanas [aria-selected="true"] { background: var(--papel); color: #2a0d12; border-color: var(--papel); }
+.vest-opciones { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; align-content: start; }
+.vest-opciones button { min-height: 0; padding: 7px 3px 5px; border-radius: 10px; background: rgb(0 0 0 / .16); display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 3px; transition: transform .15s, background-color .15s; }
+.vest-opciones button:active { transform: scale(.95); } .vest-opciones span { display: block; width: min(100%, 62px); aspect-ratio: 104 / 112; } .vest-opciones .vest-color { width: 40px; aspect-ratio: 1; border-radius: 50%; border: 3px solid #2a0d12; }
+.vest-opciones small { font-size: .8rem; line-height: 1.05; font-weight: 700; } .vest-opciones .sel { background: var(--papel); color: #2a0d12; } .vest-opciones button:disabled { opacity: .4; }
+.vest-dice { font-size: .95rem; margin: 0; } .vest-dice:empty { display: none; }
+#vestuario .vest-tarima, #vestuario .vest-opciones button { background: rgb(42 13 18 / .09); } #vestuario .vest-pestanas button { border-color: rgb(42 13 18 / .12); } #vestuario .vest-pestanas [aria-selected="true"], #vestuario .vest-opciones .sel { background: #a51d2d; color: #fff3dc; border-color: #a51d2d; }
+@media (min-width: 420px) { .vest-opciones { grid-template-columns: repeat(5, minmax(0, 1fr)); } }
+@media (max-height: 600px) { .vest-quien .muneco { width: 104px; } .vest-boton { min-height: 42px; } .vest-opciones span { width: 50px; } .vest-tarima { padding: 6px 10px; } }
+.vm-sala { padding-bottom: 0; } .pie-mando { position: sticky; bottom: 0; z-index: 2; margin: auto -18px 0; padding: 10px 18px calc(12px + env(safe-area-inset-bottom)); background: var(--fondo); border-top: 2px solid var(--sombra); } .pie-mando .enviar { margin: 0; } .pie-mando p { text-align: center; }
+#mandoYo { background: none; padding: 0; text-align: left; } #tarima .estrena .muneco { animation: vest-salta .5s cubic-bezier(.34, 1.36, .64, 1); }
+/* Los personajes en los juegos de un solo celular */
+.vestirse { flex: none; width: 48px; padding: 2px; min-height: 48px; border-radius: 8px; background: rgb(0 0 0 / .16); } .vestirse .muneco { width: 42px; margin: auto; }
+h1.con-cara > .muneco { display: inline-block; width: 1.15em; margin-right: .22em; vertical-align: -.22em; } .puntos .muneco { display: inline-block; width: 1.5em; margin-right: .3em; vertical-align: -.4em; }
+.fichas .con-cara { background: none; border: 0; box-shadow: none; border-radius: 0; } .fichas .con-cara .muneco { width: 100%; filter: drop-shadow(0 1px 0 rgb(42 13 18 / .5)); }
+
+/* ---------- Los juegos nuevos ---------- */
+.frase-armada { min-height: 84px; display: flex; flex-wrap: wrap; align-content: flex-start; gap: 6px; padding: 12px; border-radius: 10px; background: var(--papel); color: #2a0d12; } .frase-armada span { opacity: .75; } .frase-armada button { min-height: 40px; padding: 2px 8px 4px; font: 900 1.35rem/1 var(--rotulo); border-bottom: 3px solid #a51d2d; }
+.palabras { display: flex; flex-wrap: wrap; gap: 7px; } .palabras button { min-height: 46px; padding: 6px 12px 8px; border-radius: 8px; background: #ffd23f; color: #2a0d12; font: 900 1.25rem/1 var(--rotulo); box-shadow: 0 3px 0 rgb(42 13 18 / .35); } .palabras.chicas button { background: var(--papel); min-width: 44px; } .palabras button:disabled { opacity: .3; box-shadow: none; } .palabras button:active { translate: 0 2px; box-shadow: none; }
+.con-dibujos { grid-template-columns: 1fr 1fr; } .con-dibujos button { padding: 6px; } .con-dibujos .hoja-dibujo { width: 100%; }
+.mitades .papel p { font-size: 3em !important; max-height: 2.2em !important; }
+.contesta { display: flex; align-items: center; justify-content: center; gap: 1.2em; } .contesta .persona .muneco { width: 11em; } .contesta .papel { max-width: 24em; padding: 1.1em 1.4em; } .contesta .papel p { font-size: 3.2em; } .e-contexto { justify-content: center; }
+.e-muro.largo .papel p { font-size: 1.55em; max-height: 6.6em; }
+.camiseta { width: 100%; } .tela { position: relative; aspect-ratio: 200 / 210; container-type: inline-size; } .tela > svg { position: absolute; inset: 0; width: 100%; height: 100%; } .tela > svg path { fill: var(--tela); stroke: #2a0d12; stroke-width: 5; stroke-linejoin: round; }
+.tela .hoja-dibujo { position: absolute; left: 27%; top: 21%; width: 46%; background: none; padding: 0; } .tela > p { position: absolute; left: 24.5%; right: 24.5%; top: 67.5%; height: 26%; margin: 0; display: grid; place-content: center; text-align: center; color: #2a0d12; font: 900 7.4cqw/1.02 var(--rotulo) !important; max-height: none !important; overflow: hidden; overflow-wrap: anywhere; }
+.e-ropa { align-content: center; } .e-ropa .camiseta { animation: papel-cae .45s calc(var(--i, 0) * 120ms) backwards; transition: opacity .3s, transform .3s; } .e-ropa .gana { transform: scale(1.05); z-index: 1; } .e-ropa .pierde { opacity: .62; } .e-ropa .autor { display: block; text-align: center; font-weight: 700; } .e-ropa .caritas { justify-content: center; }
+.e-muro.e-ropa { grid-auto-rows: max-content; align-items: start; } .e-muro.e-ropa.n4 { --cols: 4; } .e-muro.e-ropa.n2 { --cols: 2; } .e-muro.e-ropa.n3 { --cols: 3; } .e-ropa .camiseta { max-width: 19em; margin: auto; } .e-ropa.n2 .camiseta { max-width: 23em; } .e-prenda .camiseta { width: 27em; }
+.e-papeles .papel { justify-content: center; } .e-papeles .papel .persona .muneco { width: 4.2em; } .papeles .persona { flex-direction: row; gap: .5em; }
+.con-vidas { gap: 1em 1.6em !important; } .vidas { display: flex; } .vidas .ficha { width: 1.7em; } .vidas .perdida { opacity: .35; } .fantasma > .muneco { opacity: .45; filter: grayscale(1); }
+.copas-tele { display: flex; justify-content: center; gap: 1.1em; flex-wrap: wrap; } .copas-tele .papel { width: 9.6em; min-height: 11em; } .copas-tele .papel > .ficha { width: 4.2em; } .copas-tele .verdad { transform: none; background: #b9e2a4; }
+@media (orientation: portrait) { .e-muro.e-ropa { --cols: 2 !important; } .contesta { flex-direction: column; } .e-prenda .camiseta { width: 20em; } }
+.arma-pie { display: grid; grid-template-columns: auto 1fr; gap: 10px; align-items: center; } .arma-pie .ancho-mando { margin: 0; width: auto; padding: 0 12px; }
+
+/* ---------- Los juegos nuevos en un solo celular ---------- */
+.vm.en-app { --fondo: #a51d2d; --texto: #fff3dc; --sombra: #8d1826; --resalta: #ffd23f; padding: 16px 14px; border-radius: 12px; min-height: 0; background: var(--fondo); color: var(--texto); } .en-app .pie-mando { position: static; margin: 0; padding: 0; border: 0; } .en-app h1 { font-size: 1.8rem; } .en-app h1.larga { font-size: 1.4rem; }
+.papelito { padding: 16px; border-radius: 10px; background: #ffd23f; color: #2a0d12; text-align: center; overflow-wrap: anywhere; } .papelito h3 { font-size: 1.6rem; line-height: 1.1; margin: 0; } .papelito p { font-size: 1.25rem; margin: 8px 0 0; }
+.teclas { display: grid; grid-template-columns: repeat(auto-fit, minmax(62px, 1fr)); gap: 8px; } .teclas button { min-height: 62px; border-radius: 10px; background: #2a0d12; color: #fff3dc; font: 900 1.7rem/1 var(--rotulo); }
+.copas { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; } .copas button { min-height: 104px; padding: 8px; border-radius: 10px; background: rgb(42 13 18 / .09); display: grid; justify-items: center; align-content: center; gap: 4px; transition: transform .15s, background-color .2s, opacity .2s; } .copas .ficha { width: 56px; } .copas button:disabled { opacity: .35; } .copas .tocada { opacity: 1 !important; transform: scale(1.07); } .copas .buena { background: #b9e2a4; } .copas .mala { background: #f3a595; }
+.quienes-app { display: grid; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 9px; } .quienes-app button { min-height: 62px; padding: 8px; border-radius: 10px; background: rgb(42 13 18 / .09); font-weight: 700; } .quienes-app .muneco { width: 56px; margin: auto; }
+.reparto { list-style: none; padding: 0; margin: 0; display: grid; gap: 8px; } .reparto li { display: grid; grid-template-columns: 48px 1fr auto; align-items: center; gap: 10px; border-bottom: 2px solid rgb(42 13 18 / .15); padding-bottom: 6px; } .reparto .muneco { width: 48px; } .reparto b { font: 900 1.3rem/1 var(--rotulo); }
+#tablero .camiseta { width: min(100%, 300px); margin: auto; font-size: 1rem; } #tablero > .ficha { width: 110px; margin: auto; }
+.golpe-app { width: 100%; min-height: 300px; border-radius: 16px; background: #2a0d12; color: #fff3dc; touch-action: none; user-select: none; -webkit-user-select: none; display: grid; place-content: center; justify-items: center; } .golpe-app b { font: 900 6rem/1 var(--rotulo); } .golpe-app:active { background: #a51d2d; }
+.tres-opciones { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; } .tres-opciones button { min-height: 64px; border-radius: 10px; background: #2a0d12; color: #fff3dc; font: 900 1.3rem/1 var(--rotulo); } .tres-opciones .si { background: #a51d2d; } .tres-opciones .no { background: none; border: 2px solid; color: inherit; }
+#tablero > .muneco { width: 130px; margin: 0 auto -6px; }
+
+/* ---------- Portada: una decisión a la vez ---------- */
+.dos-caminos { display: grid; gap: 12px; margin-top: 4px; }
+.camino-grande { width: 100%; min-height: 104px; display: grid; grid-template-columns: 78px 1fr; align-items: center; gap: 14px; padding: 12px 16px; border-radius: 14px; text-align: left; line-height: 1.25; color: #2a0d12; transition: transform .15s; } .camino-grande:active { transform: scale(.98); }
+.camino-grande b { display: block; font: 900 1.75rem/1.02 var(--rotulo); letter-spacing: .02em; margin-bottom: 4px; } .camino-grande .ficha { width: 78px; } .c-grupo { background: var(--amarillo); } .c-uno { background: var(--papel); }
+#queEs { display: grid; gap: 14px; } #entrada h1, #unoMenu h1 { font-size: 2.6rem; color: var(--amarillo); line-height: 1; } #unoMenu .plano, #entrada > .plano { align-self: flex-start; }
+#juegosUno h2 { font-size: 1.4rem; margin: 18px 0 8px; } .carteles { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.cartel { display: flex; flex-direction: column; align-items: flex-start; justify-content: space-between; gap: 8px; padding: 12px; border-radius: 12px; background: var(--c); color: var(--l); text-align: left; min-height: 134px; box-shadow: inset 0 0 0 2px rgb(255 243 220 / .16); transition: transform .15s; } .cartel:active { transform: scale(.97); }
+.cartel .ficha { width: 52px; } .cartel b { display: block; font: 900 1.45rem/1.02 var(--rotulo); letter-spacing: .02em; } .cartel small { display: block; font-family: Cabin, sans-serif; font-weight: 600; letter-spacing: 0; word-spacing: 0; margin-top: 3px; font-size: .95rem; line-height: 1.2; }
+.carteles > :only-child, .carteles > :first-child:nth-last-child(odd) { grid-column: 1 / -1; flex-direction: row; align-items: center; justify-content: flex-start; min-height: 96px; gap: 14px; } .carteles > :first-child:nth-last-child(odd) .ficha { width: 66px; flex: none; }
+#portada .principal.segundo { margin: 0 0 12px; }
+@media (max-height: 640px) { .camino-grande { min-height: 88px; grid-template-columns: 58px 1fr; padding: 9px 12px; } .camino-grande .ficha { width: 58px; } .camino-grande b { font-size: 1.45rem; } .dos-caminos { gap: 9px; } #entrada h1, #unoMenu h1 { font-size: 2.1rem; } }
+/* Solo picante */
+.termo { position: relative; display: grid; grid-template-columns: repeat(3, 1fr); height: 30px; border-radius: 15px; background: rgb(0 0 0 / .28); overflow: hidden; flex: none; } .termo i { position: absolute; inset: 0 auto 0 0; width: var(--va); min-width: 24px; border-radius: 15px; background: #c2410c; transition: width .5s; } .termo span { position: relative; text-align: center; font: 900 1.05rem/30px var(--rotulo); color: #fff3dc; opacity: .75; } .termo .ya { opacity: 1; }
+.puertas { display: grid; gap: 12px; flex: 1; grid-auto-rows: minmax(92px, 150px); } .puerta { display: grid; grid-template-columns: 84px 1fr; column-gap: 16px; align-content: center; align-items: center; padding: 10px 18px; border-radius: 14px; text-align: left; color: #fff3dc; transition: transform .15s; } .puerta:active { transform: scale(.97); }
+.puerta .ficha { width: 84px; grid-row: 1 / 3; } .puerta b { font: 900 2.2rem/1 var(--rotulo); align-self: end; } .puerta small { font-size: 1rem; align-self: start; } .t-verdad { background: #23307d; } .t-reto { background: #c2410c; } .t-carta { background: #7a2f8f; }
+.prueba { flex: 0 1 auto; padding: 18px; border-radius: 14px; background: var(--papel); color: #2a0d12; text-align: center; } .prueba > p { font: 900 1.85rem/1.12 var(--rotulo) !important; text-wrap: balance; margin: 0; } .caras { display: flex; justify-content: center; gap: 18px; margin-bottom: 8px; } .caras .muneco { width: min(110px, 15vh); } .cambios { display: flex; justify-content: center; gap: 24px; flex-wrap: wrap; }
+.a-fuego #notaPicante, .a-fuego .picante { display: none; }
+/* El menú en la pantalla grande: qué es, los grupos y los juegos del grupo */
+.e-menu { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.65fr); grid-template-rows: auto minmax(0, 1fr) auto; gap: .8em 2em; align-items: stretch; justify-content: stretch; }
+.detalle { grid-row: 1 / 4; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .8em; padding: 1.2em 1.6em; border-radius: 1em; min-height: 0; background: var(--c); color: var(--l); animation: esc-entra .35s cubic-bezier(.22, 1, .36, 1); }
+.detalle .ficha { width: 7.6em; } .detalle h2 { font-size: 3em; } .detalle p { font-size: 1.4em; margin: .4em 0; text-wrap: balance; } .detalle ol { margin: .6em 0 .9em; padding-left: 1.3em; text-align: left; font-size: 1.1em; line-height: 1.3; } .detalle li + li { margin-top: .3em; } .detalle small { font-size: 1.05em; font-weight: 700; }
+.grupos-tele { display: flex; gap: .5em; } .grupos-tele button { flex: 1 1 auto; min-height: 2.6em; padding: .2em .6em; border-radius: .5em; background: rgb(0 0 0 / .22); font: 900 1.35em/1 var(--rotulo); } .grupos-tele .sel { background: var(--papel); color: #2a0d12; }
+.afiches { display: grid; grid-template-columns: repeat(3, 1fr); grid-auto-rows: minmax(0, 1fr); gap: .7em; min-height: 0; } .afiche { min-height: 0; max-height: 15em; padding: .5em; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .3em; border-radius: .7em; background: var(--c); color: var(--l); overflow: hidden; } .afiche .ficha { width: 5em; min-height: 0; flex: 0 1 auto; } .afiche .ficha svg { max-height: 100%; } .afiche b { font: 900 1.7em/1 var(--rotulo); } .afiche.sel { outline: .28em solid var(--papel); outline-offset: .1em; } .afiche.no-da { opacity: .45; } .afiche small { font-size: 1em; font-weight: 700; }
+.pie-menu { font-size: 1.15em; margin: 0; text-align: left; }
+@media (orientation: portrait) { .e-menu { grid-template-columns: 1fr; grid-template-rows: auto auto minmax(0, 1fr) auto; } .detalle { grid-row: auto; flex-direction: row; text-align: left; padding: .8em 1.2em; } .detalle .ficha { width: 6em; flex: none; } .detalle h2 { font-size: 2.4em; } .detalle p { font-size: 1.2em; margin: .2em 0; } .detalle ol { font-size: 1em; margin: .3em 0; } .grupos-tele { flex-wrap: wrap; } .grupos-tele button { font-size: 1.2em; } .afiches { grid-template-columns: repeat(2, 1fr); } }
+/* El menú en el celular de quien manda */
+.grupos-mando { display: flex; flex-wrap: wrap; gap: 8px; } .grupos-mando button { flex: 1 1 auto; min-height: 48px; padding: 4px 12px 6px; border-radius: 10px; background: rgb(0 0 0 / .22); font: 900 1.25rem/1 var(--rotulo); } .grupos-mando [aria-pressed="true"] { background: var(--papel); color: #2a0d12; } .grupos-mando .g-picante:not([aria-pressed="true"]) { box-shadow: inset 0 0 0 2px #ff6b3d; }
+.prender { background: #a51d2d; color: #fff3dc; padding: 14px 0 0; } .prender h2 { margin: 0; padding: 0 16px 4px; } .prender .enviar { --boton: #ffd23f; --enboton: #2a0d12; } .ancho-mando .ficha { width: 30px; } .ancho-mando:has(.ficha) { display: flex; align-items: center; justify-content: center; gap: 10px; }
+.esc.sin-entrar { animation: none; }
+/* En una carta con minijuego, jugar es lo primero */
+.acciones #btnJugar:not([hidden]) { order: -1; flex: 1 1 100%; min-height: 54px; background: #ff6b3d; color: #2a0d12; font: 900 1.6rem/1 var(--rotulo); letter-spacing: .02em; }

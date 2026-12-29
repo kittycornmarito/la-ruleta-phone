@@ -35,7 +35,7 @@ function enfriar() {
 const limpio = (t, largo) => (typeof t === "string" ? t.replace(/\s+/g, " ").trim().slice(0, largo) : "");
 const llano = (t) => t.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9 ]/g, "").replace(/^(el|la|los|las|un|una|unos|unas|su|sus) /, "").trim();
 const entero = (x, a, b) => (Number.isInteger(x) && x >= a && x <= b ? x : undefined);
-const caritas = (gente, cara) => { const c = crear("div", null, "caritas"); c.append(...gente.map((j, i) => { const m = muneco(j.muneco, cara); m.style.setProperty("--i", i); m.style.setProperty("--suyo", MUNECOS[j.muneco][1]); const s = crear("span"); s.style.setProperty("--i", i); s.append(m, crear("small", j.nombre)); return s; })); return c; };
+const caritas = (gente, cara) => { const c = crear("div", null, "caritas"); c.append(...gente.map((j, i) => { const m = muneco(j.muneco, cara); m.style.setProperty("--i", i); m.style.setProperty("--suyo", placa(j.muneco)); const s = crear("span"); s.style.setProperty("--i", i); s.append(m, crear("small", j.nombre)); return s; })); return c; };
 const ronda = (n, de) => crear("p", n === de ? "Última ronda" : `Ronda ${n} de ${de}`, "va-ronda");
 const aqui = (p) => p.gente.filter((j) => tele.gente.includes(j)); // los que empezaron y no han sacado
 const suspenso = async (ms = 1500) => { efecto("tambor"); await andar(ms); };

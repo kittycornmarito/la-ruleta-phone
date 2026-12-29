@@ -221,6 +221,7 @@ function nuevoTurno() {
   actual = null; cambioUsado = false; cartaActual = null; deudas = [];
   Object.keys(RUEDAS).forEach(pintarCasilla);
   $("turno").textContent = jugador().nombre;
+  ponerCara("turno", jugador().nombre);
   $("marcador").textContent = estado.meta ? `${jugador().puntos} de ${estado.meta} puntos` : plural(jugador().puntos);
   $("evento").hidden = !evento;
   $("evento").textContent = { doble: "Esta vale doble", duelo: `Duelo contra ${rival?.nombre}`, papa: "Papa caliente: juegan todos" }[evento] || "";
@@ -399,6 +400,7 @@ function irACarta(quien, buena) {
   if (buena) { melodia([523, 659, 784]); petalos(); } else melodia([262, 220]);
   $("carta").dataset.mazo = buena ? "si" : "no";
   $("cartaQuien").textContent = quien === TODOS() ? "Saquen carta" : `Carta para ${quien.nombre}`;
+  ponerCara("cartaQuien", quien.nombre, buena ? "risa" : "triste");
   $("deuda").hidden = !deudas.length;
   $("deuda").replaceChildren(...deudas.map((d) => crear("span", textoDeuda(d))));
   rotular("btnSiguiente", ganadorSiTermina() ? "Ver quién ganó" : enGrupo() ? textoSigue() : "Otra ronda");
@@ -436,7 +438,7 @@ function despedirTragos() {
 }
 
 function reiniciar() {
-  Object.assign(estado, { turno: 0, mesa: [], vistas: { si: [], no: [] }, historial: [], manos: null, mazoReyes: null, camino: null, bus: null, torneo: null, clima: 0 });
+  Object.assign(estado, { turno: 0, mesa: [], vistas: { si: [], no: [] }, historial: [], manos: null, mazoReyes: null, camino: null, bus: null, torneo: null, clima: 0, fuego: null });
   estado.jugadores.forEach((j) => { j.puntos = j.fallos = 0; });
   evento = null;
 }
@@ -513,7 +515,7 @@ function crearCarta({ mazo, tipo, n, orden = [], sin }) {
   el.append(crear("p", t.nombre, "tipo"), cuadro, cuerpo);
   // Las de besos y prendas sin castigo escrito también se pueden rechazar
   const libre = NEGARSE_GRATIS.includes(tipo);
-  const pena = libre && (!c.pena || /quier/.test(c.pena[0])) ? ["Si alguien no quiere, nadie toma", ["tres", "mano"].includes(estado.juego) ? "Toquen «Paso»" : "Cambien la carta"] : c.pena;
+  const pena = libre && (!c.pena || /quier/.test(c.pena[0])) ? ["Si alguien no quiere, nadie toma", ["tres", "mano", "fuego"].includes(estado.juego) ? "Toquen «Paso»" : "Cambien la carta"] : c.pena;
   if (pena) el.append(pintarPena(pena));
   return el;
 }
@@ -548,7 +550,7 @@ function subirClima() {
 function condiciones() {
   const { modo, baraja, solo, jugadores } = estado;
   const sin = jugadores.filter((j) => j.tranqui).length, quedan = jugadores.length - sin;
-  return { modo, baraja, solo, calor: avance(), n: enRuedo().length, picantes: !sin ? undefined : castigado.tranqui || quedan < 2 ? 0 : quedan };
+  return { modo, baraja, solo, soloPicante: !!juego().fuego, calor: avance(), n: enRuedo().length, picantes: !sin ? undefined : castigado.tranqui || quedan < 2 ? 0 : quedan };
 }
 
 function mostrarCarta() {
@@ -567,10 +569,11 @@ function mostrarCarta() {
   // Se resalta el dado si la carta lo pide; la mesa solo aparece si la carta sigue activa
   clearInterval(dadoT);
   $("btnDado").disabled = false;
-  $("btnOtra").textContent = estado.solo ? "Ver la lista" : estado.juego === "mazo" ? "Escoger otra" : NEGARSE_GRATIS.includes(cartaActual.tipo) ? "Paso, otra carta" : "Cambiar carta";
-  $("btnOtra").hidden = !$("btnNo").hidden; // si la carta da puntos no se cambia: se cumple o se pasa
+  $("btnOtra").textContent = estado.solo ? "Ver la lista" : estado.juego === "mazo" ? "Escoger otra" : !juego().fuego && NEGARSE_GRATIS.includes(cartaActual.tipo) ? "Paso, otra carta" : "Cambiar carta";
+  $("btnOtra").hidden = !$("btnNo").hidden && !juego().fuego; // si la carta da puntos no se cambia: se cumple o se pasa
   $("btnDado").hidden = !!c.piramide || !!c.app;
   $("btnJugar").hidden = !c.app;
+  if (c.app) $("btnJugar").textContent = enTodos(c.app) ? "Jugar todos al tiempo" : "Jugar";
   $("btnPiramide").hidden = !c.piramide;
   if (c.piramide) armarPiramide();
   $("btnDado").textContent = c.dados ? "Tirar los 2 dados" : MODOS[estado.modo].caras > 6 ? "Tirar dado de 8" : "Tirar dado";
@@ -790,8 +793,9 @@ function pintarMesa() {
 function pintarPuntos() {
   for (const id of ["listaPuntos", "podio"]) {
     $(id).replaceChildren(...[...estado.jugadores].sort((a, b) => b.puntos - a.puntos).map((j) => {
-      const li = crear("li");
-      li.append(crear("span", j.nombre), crear("span", j.puntos));
+      const li = crear("li"), quien = crear("span", j.nombre), cara = id === "podio" && caraDe(j.nombre, "risa");
+      if (cara) quien.prepend(cara);
+      li.append(quien, crear("span", j.puntos));
       return li;
     }));
   }
@@ -803,15 +807,17 @@ function pintarPuntos() {
 }
 
 // Botón que dice si a ese jugador le salen cartas picantes; al tocarlo cambia
+let rehacer = false; // en «Solo picante», si alguien cambia, el turno vuelve a empezar al cerrar la hoja
 function botonPicante(j) {
   const b = crear("button", j.tranqui ? "Sin picante" : "Con picante", "picante");
   b.type = "button";
   b.setAttribute("aria-label", `${j.nombre}: ${j.tranqui ? "sin" : "con"} cartas picantes. Tocar para cambiar`);
   b.classList.toggle("no", !!j.tranqui);
-  b.onclick = () => { j.tranqui = !j.tranqui; guardar(); b.replaceWith(botonPicante(j)); };
+  b.onclick = () => { j.tranqui = !j.tranqui; guardar(); rehacer = estado.jugando && !!juego().fuego; b.replaceWith(botonPicante(j)); };
   return b;
 }
 function pintarJugadores(entra) {
+  repartirPintas();
   const hay = !!JUEGOS[armando].picante; // si no salen cartas picantes, no se pregunta
   $("notaPicante").hidden = !hay || !estado.jugadores.length;
   $("jugadores").replaceChildren(...estado.jugadores.map((j) => {
@@ -824,7 +830,12 @@ function pintarJugadores(entra) {
       recomendar();
       quitarFila(li, () => { $("notaPicante").hidden = !hay || !estado.jugadores.length; });
     };
-    fila.append(crear("span", j.nombre), ...(hay ? [botonPicante(j)] : []), b);
+    const suyo = crear("button", null, "vestirse");
+    suyo.type = "button";
+    suyo.setAttribute("aria-label", `Cambiar el personaje de ${j.nombre}`);
+    suyo.append(muneco(j.muneco));
+    suyo.onclick = () => vestirJugador(j, () => suyo.replaceChildren(muneco(j.muneco)));
+    fila.append(suyo, crear("span", j.nombre), ...(hay ? [botonPicante(j)] : []), b);
     clip.append(fila); li.append(clip);
     return li;
   }));
@@ -835,27 +846,29 @@ function pintarJugadores(entra) {
 // Portada y menú para armar la partida. armando: a qué van a jugar (clave de JUEGOS)
 let armando = "ruleta";
 function portada() {
-  $("portada").hidden = false;
-  $("formInicio").hidden = true;
-  scrollTo(0, 0);
+  mostrarInicio("portada");
+  $("btnSeguir").hidden ||= !estado.jugando;
 }
 function armar(cual) {
   const { nombre, como, ajustes } = JUEGOS[armando = cual], minis = cual === "minis";
-  $("portada").hidden = true;
-  $("formInicio").hidden = false;
+  mostrarInicio("formInicio");
+  // En «Solo picante» no tiene sentido escoger un tono suave
+  document.querySelectorAll('[name="modo"]').forEach((r) => { r.closest("label").hidden = !!JUEGOS[cual].fuego && !TOPES[r.value]; });
+  if (JUEGOS[cual].fuego && !TOPES[new FormData($("formInicio")).get("modo")]) document.querySelector('[name="modo"][value="caliente"]').checked = true;
+  $("formInicio").classList.toggle("a-fuego", !!JUEGOS[cual].fuego);
   document.querySelectorAll("[data-ajuste]").forEach((f) => { f.hidden = !ajustes.includes(f.dataset.ajuste); });
   $("tituloArmar").textContent = nombre;
   $("comoSeJuega").textContent = como;
   $("btnLista").hidden = !minis;
-  rotular("btnEmpezar", minis ? "Jugar al azar" : "Empezar");
   pintarJugadores();
   $("ajustePropias").hidden = !JUEGOS[cual].picante;
   pintarAjustePropias();
-  scrollTo(0, 0);
 }
 
 const MINIMO = 2;
 function faltaGente() {
+  const sin = estado.jugadores.filter((j) => j.tranqui).map((j) => j.nombre);
+  if (JUEGOS[armando].fuego && sin.length) { sacudir($("jugadores")); avisar(`Aquí todo es picante, y ${lista(sin)} ${sin.length > 1 ? "juegan" : "juega"} sin picante. Escojan otro juego.`); return true; }
   if (estado.jugadores.length >= MINIMO) return false;
   sacudir($("nombre").parentElement);
   avisar(`Agreguen al menos ${MINIMO} nombres`);
@@ -865,6 +878,8 @@ function faltaGente() {
 const tocados = new Set();
 function recomendar() {
   const n = estado.jugadores.length, pon = (que, valor) => { if (!tocados.has(que)) document.querySelector(`[name="${que}"][value="${valor}"]`).checked = true; };
+  $("notaVestir").hidden = !n;
+  rotular("btnEmpezar", n < MINIMO ? (n ? "Falta otra persona" : "Agreguen quién juega") : armando === "minis" ? "Jugar al azar" : "Empezar");
   $("notaCuantos").hidden = n < 2 || n > 3;
   $("notaCuantos").textContent = `Con ${n} no salen las cartas ni los minijuegos que necesitan más gente.`;
   if (n < MINIMO) return;
@@ -880,6 +895,7 @@ function agregarJugador() {
   if (!nombre) return;
   if (estado.jugadores.some((j) => j.nombre.toLowerCase() === nombre.toLowerCase())) { sacudir($("nombre").parentElement); return avisar(`${nombre} ya está en la lista`); }
   estado.jugadores.push({ nombre, puntos: 0, fallos: 0 });
+  repartirPintas();
   guardar();
   pintarJugadores(true);
 }
@@ -925,10 +941,9 @@ $("btnRevancha").onclick = volverAlMenu;
 $("btnCambiar").onclick = volverAlInicio;
 $("btnOtra").onclick = () => (estado.solo ? abrirLista() : estado.juego === "mazo" ? volverAlMazo() : mostrarCarta());
 $("btnLista").onclick = () => { agregarJugador(); if (!faltaGente() && $("formInicio").reportValidity()) abrirLista(); };
-document.querySelectorAll("[data-juego]").forEach((b) => { b.onclick = () => armar(b.dataset.juego); });
-$("btnAtras").onclick = portada;
 $("btnTaller").onclick = $("btnMias").onclick = () => abrirTaller(true);
 $("btnDado").onclick = tirarDado;
+$("hojaPuntos").addEventListener("close", () => { if (rehacer) { rehacer = false; if ($("final").hidden) nuevoTurno(); } });
 $("hojaJuego").addEventListener("close", () => {
   if ($("hojaJuego").open) return; // el aviso puede llegar tarde, con otro juego ya abierto
   apagar();
