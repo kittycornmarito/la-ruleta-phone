@@ -48,6 +48,7 @@ TURNOS.fuego = function turnoDeFuego() {
 // Una verdad o un reto. Se puede cambiar la persona o la prueba cuantas veces quiera
 function prueba(j, que, todas) {
   const otros = quienesFuego().filter((o) => o !== j);
+  if (!otros.length || j.tranqui) return TURNOS.fuego(); // alguien pidió «sin picante» justo mientras se escogía
   let texto = fraseFuego(todas), con = azar(otros);
   const pinta = () => {
     const lleva = texto.includes("{}"), hoja = crear("div", null, "prueba leer"), caras = crear("div", null, "caras"), dos = crear("div", null, "respuestas");

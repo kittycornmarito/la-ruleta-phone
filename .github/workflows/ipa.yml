@@ -1,0 +1,30 @@
+name: App de iPhone
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ["*.js", "*.css", "index.html", "apps/ios/**", "apps/armar_ipa.sh", ".github/workflows/ipa.yml"]
+permissions:
+  contents: read
+jobs:
+  ipa:
+    runs-on: macos-15
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - run: bash apps/armar_ipa.sh iphoneos
+      - uses: actions/upload-artifact@v4
+        with: { name: SeveraFlor-ipa, path: apps/salida/SeveraFlor.ipa }
+      - name: Abrirla en un iPhone simulado
+        run: |
+          bash apps/armar_ipa.sh iphonesimulator
+          ID=$(xcrun simctl list devices available -j | python3 -c "import json,sys; print(next(d['udid'] for k,v in json.load(sys.stdin)['devices'].items() if 'iOS' in k for d in v if 'iPhone' in d['name']))")
+          xcrun simctl bootstatus "$ID" -b
+          xcrun simctl install "$ID" apps/salida/SeveraFlor.app
+          xcrun simctl launch "$ID" io.github.kittycornmarito.severaflor
+          sleep 25
+          xcrun simctl io "$ID" screenshot captura.png
+          xcrun simctl spawn "$ID" launchctl list | grep severaflor
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: captura, path: captura.png, if-no-files-found: ignore }

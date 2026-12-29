@@ -184,7 +184,7 @@
 .en-celular { display: flex; justify-content: center; gap: 24px; margin: 18px 0; } .en-celular .muneco { width: 110px; } .en-celular b { font: 900 1.5rem/1 var(--rotulo); padding: 3px 10px 5px; border-radius: 5px; background: var(--suyo); color: #2a0d12; }
 
 /* Sin tele: el control propio encima de la pantalla */
-#propio { position: absolute; inset: 0; z-index: 9; width: 100%; height: 100%; border: 0; background: #a51d2d; visibility: hidden; } .ve-propio #propio { visibility: visible; }
+#propio { position: absolute; inset: 0; z-index: 9; box-sizing: border-box; width: 100%; height: 100%; border: 0 solid #a51d2d; border-bottom-width: 62px; background: #a51d2d; visibility: hidden; } .ve-propio #propio { visibility: visible; }
 #btnVoltear { position: absolute; z-index: 10; left: 50%; bottom: 10px; translate: -50%; min-height: 44px; padding: 0 18px; border-radius: 8px; background: #2a0d12; color: #ffd23f; font-size: 15px; } #tele:has(#propio) #teleGente { padding-bottom: 60px; }
 
 @media (orientation: portrait) {

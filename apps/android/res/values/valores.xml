@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <color name="rojo">#a51d2d</color>
+  <style name="Tema" parent="@android:style/Theme.Material.NoActionBar">
+    <item name="android:windowBackground">@color/rojo</item>
+    <item name="android:colorPrimary">@color/rojo</item>
+  </style>
+</resources>

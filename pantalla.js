@@ -5,6 +5,9 @@ let mando = null;   // o el control, si es un celular (mando.js)
 let secreto = null; // en «Mano secreta»: lo que se muestra en la pantalla en vez de las cartas
 const GUARDA_TELE = "severa-flor-tele", MAX_GENTE = 10, FIN = Symbol("fin"), GRACIA = 6000;
 const FUERZAS = { suave: ["Suave", "suave"], normal: ["Normal", "completo"], picante: ["Picante", "caliente"], muy: ["Muy picante", "muycaliente"] };
+// En el navegador la sala vive lo que viva la pestaña. La app no tiene pestañas y el celular la puede cerrar: ahí se guarda unas horas
+const EN_APP = navigator.userAgent.includes("SeveraFlorApp"), cajon = () => (EN_APP ? localStorage : sessionStorage);
+const leerTele = () => { try { const t = JSON.parse(cajon().getItem(GUARDA_TELE)); return t && (!EN_APP || Date.now() - t.cuando < 3 * 3600e3) ? t : null; } catch { return null; } };
 const TIEMPO = { corto: ["Con afán", 0.7], normal: ["Normal", 1], largo: ["Sin afán", 1.7] };
 
 const conectados = () => tele.gente.filter((j) => j.en);
@@ -52,12 +55,12 @@ function guardarTele() {
   if (!tele) return;
   const { codigo, llave, id, gente, fuerza, tiempo, voz, musica, jefe, usadas, calientes } = tele, motor = tele.motor || tele.pausado;
   const suya = gente.map(({ id: i, nombre, muneco: m, tranqui, coronas, tragos, cartas }) => ({ id: i, nombre, muneco: m, tranqui, coronas, tragos, cartas }));
-  try { sessionStorage.setItem(GUARDA_TELE, JSON.stringify({ codigo, llave, id, gente: suya, fuerza, tiempo, voz, musica, jefe, usadas, calientes, motor, ...(motor ? { estado } : {}) })); } catch { /* sin espacio: la sala sigue, pero no aguanta una recarga */ }
+  try { cajon().setItem(GUARDA_TELE, JSON.stringify({ cuando: Date.now(), codigo, llave, id, gente: suya, fuerza, tiempo, voz, musica, jefe, usadas, calientes, motor, ...(motor ? { estado } : {}) })); } catch { /* sin espacio: la sala sigue, pero no aguanta una recarga */ }
 }
 async function cerrarTele() {
   const { red, partida } = tele;
   if (partida) partida.viva = false;
-  try { sessionStorage.removeItem(GUARDA_TELE); } catch {}
+  try { cajon().removeItem(GUARDA_TELE); } catch {}
   await red?.cerrar();
   location.reload();
 }
@@ -280,8 +283,10 @@ function pintarCodigo() {
   $("teleCodigo").textContent = tele.codigo;
   $("teleQR").innerHTML = qrSvg(enlaceSala());
 }
-const enlaceSala = () => `${location.origin}${location.pathname}#${tele.codigo}`;
-const direccion = () => (location.host + location.pathname).replace(/\/(index\.html)?$/, "").replace(/^www\./, "");
+// Dentro de la app de iPhone la dirección es interna: el QR debe llevar a la página, que abre en cualquier celular
+const SITIO = location.protocol.startsWith("http") ? `${location.origin}${location.pathname}` : "https://kittycornmarito.github.io/la-ruleta-phone/";
+const enlaceSala = () => `${SITIO}#${tele.codigo}`;
+const direccion = () => SITIO.replace(/^https?:\/\//, "").replace(/\/(index\.html)?$/, "").replace(/^www\./, "");
 
 // La fila de abajo: todos los personajes con lo que están haciendo
 function pintarGente(nuevo, estrena) {
@@ -784,7 +789,9 @@ const efecto = (cual) => ({
   si: () => melodia([523, 784]), no: () => melodia([262, 196]),
 })[cual]?.();
 function decir(texto) {
-  if (!tele?.voz || !estado.sonido || !window.speechSynthesis) return;
+  if (!tele?.voz || !estado.sonido) return;
+  if (window.VozApp) return VozApp.decir(texto.replace(/_+/g, " mmm ")); // en la app de Android lee el celular
+  if (!window.speechSynthesis) return;
   speechSynthesis.cancel();
   const v = new SpeechSynthesisUtterance(texto.replace(/_+/g, " mmm "));
   const voces = speechSynthesis.getVoices().filter((o) => /^es/i.test(o.lang));

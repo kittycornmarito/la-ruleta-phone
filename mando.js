@@ -48,7 +48,7 @@ function abrirEntrada(codigo = "", control = !!codigo) {
   $("queEs").hidden = control;
   $("formEntrada").hidden = !control;
   if (!control) return;
-  $("codigo").value = codigo || "";
+  $("codigo").value = codigo || (EN_APP && leerMando()?.codigo) || ""; // si el celular cerró la app, no hay que volver a pedir el código
   $("miNombre").value ||= leerMando()?.nombre || "";
   contarNombre();
   if (matchMedia("(pointer: fine)").matches) (codigo ? $("miNombre") : $("codigo")).focus();
@@ -475,9 +475,9 @@ function iniciarSala() {
   $("mandoOpc").onclick = abrirOpciones;
   $("mandoTragos").onclick = abrirMisTragos;
   $("mandoYo").onclick = () => { if (mando?.v?.k !== "sala") cambiarPersonaje(); };
-  $("btnMusica").onclick = () => { const si = !(estado.sonido && tele.musica); estado.sonido = true; tele.musica = si; if (!si) window.speechSynthesis?.cancel(); pitar(660, 0.1); $("btnMusica").textContent = si ? "Quitar la música" : "Poner música"; guardarTele(); };
+  $("btnMusica").onclick = () => { const si = !(estado.sonido && tele.musica); estado.sonido = true; tele.musica = si; if (!si) (window.VozApp ? VozApp.callar() : window.speechSynthesis?.cancel()); pitar(660, 0.1); $("btnMusica").textContent = si ? "Quitar la música" : "Poner música"; guardarTele(); };
   $("btnPantalla").onclick = () => (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen?.())?.catch?.(() => {});
-  $("btnPantalla").hidden = !document.documentElement.requestFullscreen;
+  $("btnPantalla").hidden = !document.documentElement.requestFullscreen || EN_APP; // la app ya ocupa toda la pantalla
   $("btnAqui").onclick = jugarAqui;
   $("btnVoltear").onclick = () => mostrarPropio(!$("tele").classList.contains("ve-propio"));
   $("btnCerrarSala").onclick = () => $("hojaCerrar").showModal();
@@ -485,8 +485,7 @@ function iniciarSala() {
   addEventListener("hashchange", () => { const c = conPuntos(location.hash); if (c.length === 4 && !tele && !mando) abrirEntrada(c); });
 
   const guardado = leerMando(), codigo = conPuntos(location.hash.replace(/^#(sala=)?/, ""));
-  let tenia = null;
-  try { tenia = JSON.parse(sessionStorage.getItem(GUARDA_TELE)); } catch {}
+  const tenia = leerTele();
   if (tenia?.codigo && !AQUI && codigo.length !== 4) { abrirTele(tenia); return true; }
   if (codigo.length !== 4) return false;
   abrirEntrada(codigo);
