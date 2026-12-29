@@ -8,13 +8,17 @@ permissions:
   contents: read
 jobs:
   ipa:
-    runs-on: macos-15
+    # GitHub a veces no tiene Macs libres de un tipo: se piden dos y sirve cualquiera
+    strategy:
+      fail-fast: false
+      matrix: { mac: [macos-15-intel, macos-15] }
+    runs-on: ${{ matrix.mac }}
     timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
       - run: bash apps/armar_ipa.sh iphoneos
       - uses: actions/upload-artifact@v4
-        with: { name: SeveraFlor-ipa, path: apps/salida/SeveraFlor.ipa }
+        with: { name: "SeveraFlor-ipa-${{ matrix.mac }}", path: apps/salida/SeveraFlor.ipa }
       - name: Abrirla en un iPhone simulado
         run: |
           bash apps/armar_ipa.sh iphonesimulator
@@ -27,4 +31,4 @@ jobs:
           xcrun simctl spawn "$ID" launchctl list | grep severaflor
       - uses: actions/upload-artifact@v4
         if: always()
-        with: { name: captura, path: captura.png, if-no-files-found: ignore }
+        with: { name: "captura-${{ matrix.mac }}", path: captura.png, if-no-files-found: ignore }
